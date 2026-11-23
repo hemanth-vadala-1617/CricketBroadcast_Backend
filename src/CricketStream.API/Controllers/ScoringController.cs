@@ -8,7 +8,16 @@ namespace CricketStream.API.Controllers;
 [Route("api/[controller]"), Authorize(Roles = Roles.Scoring)]
 public class ScoringController : ApiControllerBase {
     private readonly IScoringService _scoring;
-    public ScoringController(IScoringService scoring) { _scoring = scoring; }
+    private readonly IManualScorecardService _manual;
+    public ScoringController(IScoringService scoring, IManualScorecardService manual) { _scoring = scoring; _manual = manual; }
+
+    /// <summary>Edit scorecard: type the figures the current innings should show. Ball-by-ball scoring carries on from them.</summary>
+    [HttpPut("match/{matchId:guid}/scorecard")]
+    public async Task<IActionResult> SetScorecard(Guid matchId, ManualScorecardRequest request) => From(await _manual.SetAsync(matchId, request, UserId));
+
+    /// <summary>Removes every figure typed by hand in the current innings (back to what the balls say).</summary>
+    [HttpDelete("match/{matchId:guid}/scorecard")]
+    public async Task<IActionResult> ClearScorecard(Guid matchId) => From(await _manual.ClearAsync(matchId, UserId));
 
     [HttpPost("match/{matchId:guid}/ball")]
     public async Task<IActionResult> ScoreBall(Guid matchId, ScoreBallRequest request) => From(await _scoring.ScoreBallAsync(matchId, request, UserId));

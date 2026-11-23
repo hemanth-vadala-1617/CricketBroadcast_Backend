@@ -22,6 +22,7 @@ public class CricketDbContext : IdentityDbContext<IdentityUser>, ICricketDbConte
     public DbSet<MatchStaff> MatchStaff => Set<MatchStaff>();
     public DbSet<Innings> Innings => Set<Innings>();
     public DbSet<InningsBatterStatus> InningsBatterStatuses => Set<InningsBatterStatus>();
+    public DbSet<ScoreAdjustment> ScoreAdjustments => Set<ScoreAdjustment>();
     public DbSet<Over> Overs => Set<Over>();
     public DbSet<Ball> Balls => Set<Ball>();
     public DbSet<Dismissal> Dismissals => Set<Dismissal>();
@@ -81,6 +82,9 @@ public class CricketDbContext : IdentityDbContext<IdentityUser>, ICricketDbConte
             e.HasOne(m => m.OverlayTheme).WithMany().HasForeignKey(m => m.OverlayThemeId).OnDelete(DeleteBehavior.SetNull);
             e.Property(m => m.Version).IsConcurrencyToken();   // two scorers on one match => 409, not corruption
             e.Property(m => m.Title).HasMaxLength(200);
+            e.Property(m => m.FeedProvider).HasMaxLength(40);
+            e.Property(m => m.FeedMatchId).HasMaxLength(100);
+            e.Property(m => m.FeedStatus).HasMaxLength(300);
             e.HasIndex(m => new { m.Status, m.ScheduledStart });
         });
         b.Entity<MatchPlayer>(e => {
@@ -110,6 +114,11 @@ public class CricketDbContext : IdentityDbContext<IdentityUser>, ICricketDbConte
             e.HasOne(s => s.Player).WithMany().HasForeignKey(s => s.PlayerId).OnDelete(DeleteBehavior.Restrict);
             e.Property(s => s.Reason).HasMaxLength(200);
             e.HasIndex(s => new { s.InningsId, s.PlayerId });
+        });
+        b.Entity<ScoreAdjustment>(e => {
+            e.HasOne(s => s.Innings).WithMany(i => i.Adjustments).HasForeignKey(s => s.InningsId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(s => s.DismissalText).HasMaxLength(120);
+            e.HasIndex(s => new { s.InningsId, s.Kind, s.PlayerId }).IsUnique();
         });
         b.Entity<Over>(e => {
             e.HasOne(o => o.Innings).WithMany(i => i.Overs).HasForeignKey(o => o.InningsId).OnDelete(DeleteBehavior.Cascade);

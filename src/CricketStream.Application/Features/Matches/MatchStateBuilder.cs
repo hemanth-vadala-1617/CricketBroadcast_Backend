@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CricketStream.Application.Features.Scoring;
 using CricketStream.Contracts.Matches;
 using CricketStream.Domain.Entities;
 using CricketStream.Domain.Enums;
@@ -13,16 +14,16 @@ namespace CricketStream.Application.Features.Matches;
 public static class MatchStateBuilder
 {
     public static readonly string[] GraphicKeys =
-        { "Scorebug", "BatterCards", "BowlerCard", "Timeline", "WinProbability", "FullScorecard", "Banner", "TeamLineup" };
+        { "Scorebug", "BatterCards", "BowlerCard", "Timeline", "WinProbability", "FullScorecard", "Banner", "TeamLineup", "Photo", "SessionSummary" };
 
     private static readonly Dictionary<string, bool> GraphicDefaults = new()
     {
         ["Scorebug"] = true, ["BatterCards"] = true, ["BowlerCard"] = true, ["Timeline"] = true,
-        ["WinProbability"] = false, ["FullScorecard"] = false, ["Banner"] = false, ["TeamLineup"] = false,
+        ["WinProbability"] = false, ["FullScorecard"] = false, ["Banner"] = false, ["TeamLineup"] = false, ["Photo"] = false, ["SessionSummary"] = false,
     };
 
     // ---------- per-innings working data ----------
-    private sealed class BatAcc { public int Runs, Balls, Fours, Sixes; public Dismissal? Out; public Ball? OutBall; }
+    private sealed class BatAcc { public int Runs, Balls, Fours, Sixes; public Dismissal? Out; public Ball? OutBall; public ScoreAdjustment? ManualOut; }
     private sealed class BowlAcc { public int LegalBalls, Runs, Wickets, Wides, NoBalls, Maidens; }
 
     private sealed class Calc
@@ -40,6 +41,7 @@ public static class MatchStateBuilder
         public HashSet<Guid> Retired = new();      // retired hurt in this innings (may be back at the crease now)
         public HashSet<Guid> Absent = new();       // absent hurt: cannot bat in this innings
         public string ExtrasText = "";
+        public int ManualExtras;
     }
 
     public static Guid? NextBattingTeamId(Match m, IReadOnlyList<Innings> ordered)
@@ -297,11 +299,6 @@ public static class MatchStateBuilder
             }
         }
 
-        // The batters at the crease may not have faced a ball yet.
-        if (inn.CurrentStrikerId is { } s) { Touch(s, c.BatOrder); c.Bat.TryAdd(s, new BatAcc()); }
-        if (inn.CurrentNonStrikerId is { } n) { Touch(n, c.BatOrder); c.Bat.TryAdd(n, new BatAcc()); }
-        if (inn.CurrentBowlerId is { } cb) { Touch(cb, c.BowlOrder); c.Bowl.TryAdd(cb, new BowlAcc()); }
-
         // A batter who retired hurt is on the scorecard even if he never faced a ball; an absent-hurt one is not.
         foreach (var st in inn.BatterStatuses.OrderBy(x => x.AfterBallSequence))
         {
@@ -321,12 +318,44 @@ public static class MatchStateBuilder
         c.Runs += inn.PenaltyRuns;
         c.Extras += inn.PenaltyRuns;
 
+        // ---- figures entered by hand (manual scorecard / data feed): differences added on top of the ball log ----
+        var adj = inn.Adjustments;
+        if (ManualAdjust.Team(adj) is { } t)
+        {
+            c.Runs += t.Runs; c.Extras += t.Extras; c.Wickets += t.Wickets;
+            c.LegalBalls = Math.Max(0, c.LegalBalls + t.Balls);
+            c.ManualExtras = t.Extras;
+        }
+        // in the order they were entered (a data feed lists them in batting / bowling order)
+        foreach (var r in adj.Where(r => r.Kind == AdjustmentKind.Batter).OrderBy(r => r.CreatedAt))
+        {
+            Touch(r.PlayerId, c.BatOrder);
+            if (!c.Bat.TryGetValue(r.PlayerId, out var ba)) c.Bat[r.PlayerId] = ba = new BatAcc();
+            ba.Runs = Math.Max(0, ba.Runs + r.Runs); ba.Balls = Math.Max(0, ba.Balls + r.Balls);
+            ba.Fours = Math.Max(0, ba.Fours + r.Fours); ba.Sixes = Math.Max(0, ba.Sixes + r.Sixes);
+            if (r.ManualOut && ba.Out is null) { ba.ManualOut = r; c.Dismissed.Add(r.PlayerId); }
+        }
+        foreach (var r in adj.Where(r => r.Kind == AdjustmentKind.Bowler).OrderBy(r => r.CreatedAt))
+        {
+            Touch(r.PlayerId, c.BowlOrder);
+            if (!c.Bowl.TryGetValue(r.PlayerId, out var bo)) c.Bowl[r.PlayerId] = bo = new BowlAcc();
+            bo.LegalBalls = Math.Max(0, bo.LegalBalls + r.Balls); bo.Runs = Math.Max(0, bo.Runs + r.Runs);
+            bo.Wickets = Math.Max(0, bo.Wickets + r.Wickets); bo.Maidens = Math.Max(0, bo.Maidens + r.Maidens);
+        }
+
+        // The batters at the crease may not have faced a ball yet (after the figures above, so a scorecard typed in or synced from a
+        // feed keeps its batting order instead of listing the two batters in first).
+        if (inn.CurrentStrikerId is { } s) { Touch(s, c.BatOrder); c.Bat.TryAdd(s, new BatAcc()); }
+        if (inn.CurrentNonStrikerId is { } n) { Touch(n, c.BatOrder); c.Bat.TryAdd(n, new BatAcc()); }
+        if (inn.CurrentBowlerId is { } cb) { Touch(cb, c.BowlOrder); c.Bowl.TryAdd(cb, new BowlAcc()); }
+
         var parts = new List<string>();
         if (byes > 0) parts.Add($"b {byes}");
         if (lbs > 0) parts.Add($"lb {lbs}");
         if (wides > 0) parts.Add($"w {wides}");
         if (nbs > 0) parts.Add($"nb {nbs}");
         if (inn.PenaltyRuns > 0) parts.Add($"p {inn.PenaltyRuns}");
+        if (c.ManualExtras != 0) parts.Add($"other {c.ManualExtras}");
         c.ExtrasText = parts.Count == 0 ? "" : $"({string.Join(", ", parts)})";
         return c;
     }
@@ -400,11 +429,13 @@ public static class MatchStateBuilder
                     PlayerId = id, Name = Name(id), IsCaptain = roster.TryGetValue(id, out var rp) && rp.IsCaptain, IsWicketKeeper = rp is not null && rp.IsWicketKeeper,
                     Runs = a.Runs, Balls = a.Balls, Fours = a.Fours, Sixes = a.Sixes,
                     StrikeRate = CricketRules.StrikeRate(a.Runs, a.Balls),
-                    Status = a.Out is not null ? "out"
+                    Status = a.Out is not null || a.ManualOut is not null ? "out"
                            : atCrease ? (i.Status == InningsStatus.InProgress ? "batting" : "not out")
                            : c.Retired.Contains(id) ? "retired hurt"
                            : i.Status == InningsStatus.Completed ? "not out" : "retired hurt",
-                    DismissalText = a.Out is not null && a.OutBall is not null ? DismissalText(a.Out, a.OutBall, Name) : "",
+                    DismissalText = a.Out is not null && a.OutBall is not null ? DismissalText(a.Out, a.OutBall, Name)
+                                  : a.ManualOut is not null ? (a.ManualOut.DismissalText ?? "out") : "",
+                    OutByHand = a.Out is null && a.ManualOut is not null,
                 });
             }
             foreach (var id in c.BowlOrder)
@@ -452,6 +483,7 @@ public static class MatchStateBuilder
                 NewBallDue = inProgress && rules.NewBallAfterOvers > 0 && completedOvers == rules.NewBallAfterOvers,
                 PowerSurge = !rules.IsTest && !latest.IsSuperOver ? PowerSurgeState(latest, rules, c.LegalBalls, inProgress) : null,
                 IsSuperOver = latest.IsSuperOver, IsDls = latest.IsDls, DeadBalls = latest.DeadBalls,
+                HasManualFigures = latest.Adjustments.Count > 0,
                 OversLimit = CricketRules.OversLimit(rules, latest),
             };
             if (!rules.IsTest) dto.OversPerInnings = s.OversLimit;   // the overs this innings is really limited to (reduced by rain, or a Super Over)
@@ -528,7 +560,35 @@ public static class MatchStateBuilder
                 if (last.IsWicket && last.Dismissal is { } dd && c.Bat.GetValueOrDefault(dd.DismissedPlayerId) is { Runs: 0 } duckAcc)
                     duckType = duckAcc.Balls == 0 ? "Diamond" : duckAcc.Balls == 1 ? "Golden" : "Duck";
                 dto.LastBall = new LastBallDto { BallId = last.Id, Label = label, Kind = kind, Runs = last.RunsBat + last.RunsExtra, SixStreak = SixStreak(c.Balls), FourStreak = FourStreak(c.Balls), DuckType = duckType, DuckName = duckType is null ? null : Name(last.Dismissal!.DismissedPlayerId), WicketStreak = WicketStreak(c.Balls), SixDistance = last.IsSix ? last.SixDistance : null };
+
+                // ---- the batter who has just been dismissed, for the "OUT" card ----
+                if (last.IsWicket && last.Dismissal is { } od && od.DismissalType != DismissalType.RetiredHurt)
+                {
+                    var oa = c.Bat.GetValueOrDefault(od.DismissedPlayerId) ?? new BatAcc();
+                    var fow = c.Fow.LastOrDefault();
+                    dto.LastDismissal = new OutBatterDto
+                    {
+                        Id = $"{last.Id}:out", PlayerId = od.DismissedPlayerId, Name = Name(od.DismissedPlayerId), ShortName = Short(od.DismissedPlayerId),
+                        PhotoUrl = Photo(od.DismissedPlayerId), Runs = oa.Runs, Balls = oa.Balls, Fours = oa.Fours, Sixes = oa.Sixes,
+                        StrikeRate = CricketRules.StrikeRate(oa.Runs, oa.Balls), DismissalText = DismissalText(od, last, Name),
+                        FallOfWicket = fow is null ? "" : $"{fow.Score}-{fow.WicketNumber} ({fow.Overs})",
+                        BowlerName = CricketRules.CreditsBowler(od.DismissalType) ? Name(last.BowlerId) : null,
+                    };
+                }
             }
+            // A batter marked out by hand after the last ball gets the OUT card too (it has no fall of wicket: no ball says when).
+            var manualOut = ManualAdjust.ManualOuts(latest.Adjustments).Where(r => r.OutAt is not null)
+                .OrderByDescending(r => r.OutAt).FirstOrDefault();
+            if (manualOut is not null && (last is null || manualOut.OutAt > last.CreatedAt)
+                && c.Bat.TryGetValue(manualOut.PlayerId, out var ma0) && ma0.ManualOut is not null)
+                dto.LastDismissal = new OutBatterDto
+                {
+                    Id = $"{manualOut.Id}:{manualOut.OutAt!.Value.UtcTicks}", PlayerId = manualOut.PlayerId, Name = Name(manualOut.PlayerId),
+                    ShortName = Short(manualOut.PlayerId), PhotoUrl = Photo(manualOut.PlayerId), Runs = ma0.Runs, Balls = ma0.Balls,
+                    Fours = ma0.Fours, Sixes = ma0.Sixes, StrikeRate = CricketRules.StrikeRate(ma0.Runs, ma0.Balls),
+                    DismissalText = manualOut.DismissalText ?? "out",
+                };
+
             if (last is not null)
             {
                 // ---- milestones reached on this very ball ----
@@ -559,12 +619,19 @@ public static class MatchStateBuilder
                         });
                 }
             }
+            // overs entered by hand come before the balls scored since, so the over numbers move on by that many
+            // the last five overs that have balls (the one in progress counts), for the "LAST 5 OVERS" tile
+            var recent = latest.Overs.Where(o => o.Balls.Any(b => !b.IsVoided)).OrderByDescending(o => o.OverNumber).Take(5).ToList();
+            var recentBalls = recent.SelectMany(o => o.Balls.Where(b => !b.IsVoided)).ToList();
+            s.LastFiveOvers = new RecentOversDto { Overs = recent.Count, Runs = recentBalls.Sum(b => b.RunsBat + b.RunsExtra), Wickets = recentBalls.Count(b => b.IsWicket) };
+
+            var overOffset = Math.Max(0, ManualAdjust.TeamBalls(latest.Adjustments)) / bpo;
             foreach (var o in latest.Overs.Where(o => o.Balls.Any(b => !b.IsVoided)).OrderByDescending(o => o.OverNumber).Take(2).Reverse())
             {
                 var live = o.Balls.Where(b => !b.IsVoided).OrderBy(b => b.Sequence).ToList();
                 dto.Timeline.Add(new OverTimelineDto
                 {
-                    OverNumber = o.OverNumber, BowlerName = Name(o.BowlerId), IsCompleted = o.IsCompleted,
+                    OverNumber = o.OverNumber + overOffset, BowlerName = Name(o.BowlerId), IsCompleted = o.IsCompleted,
                     Runs = live.Sum(b => b.RunsBat + b.RunsExtra), Wickets = live.Count(b => b.IsWicket), LegalBalls = live.Count(b => b.IsLegal),
                     Balls = live.Select(b => { var (l, k) = Chip(b, rules); return new BallChipDto { Label = l, Kind = k }; }).ToList(),
                 });
@@ -580,6 +647,22 @@ public static class MatchStateBuilder
                 Day = m.CurrentDay, Session = m.CurrentSession, OversLostToday = m.OversLostToday,
                 OversLeftToday = CricketRules.FormatOvers(CricketRules.BallsLeftToday(today, m.OversLostToday, rules), bpo),
             };
+            // today's sessions, from the day / session stamped on every ball (all innings, voided balls excluded)
+            var todays = innings.SelectMany(i => calcs[i.Id].Balls).Where(b => b.Day == m.CurrentDay).ToList();
+            var perDay = Math.Max(Math.Max(1, rules.SessionsPerDay), m.CurrentSession);
+            for (var sn = 1; sn <= perDay; sn++)
+            {
+                var sb = todays.Where(b => b.Session == sn).ToList();
+                var legal = sb.Count(b => b.IsLegal);
+                var runs = sb.Sum(b => b.RunsBat + b.RunsExtra);
+                dto.TestClock.Sessions.Add(new SessionFiguresDto
+                {
+                    Session = sn, Runs = runs, Wickets = sb.Count(b => b.IsWicket), LegalBalls = legal,
+                    Overs = CricketRules.FormatOvers(legal, bpo),
+                    RunRate = legal == 0 ? 0 : Math.Round(runs * (decimal)bpo / legal, 2),
+                    IsCurrent = sn == m.CurrentSession, Started = sb.Count > 0 || sn == m.CurrentSession,
+                });
+            }
         }
 
         dto.LastPenalty = ParsePenalty(lastPenalty);

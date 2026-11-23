@@ -27,6 +27,15 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication();
 builder.Services.AddScoped<IMatchBroadcaster, MatchBroadcaster>();
 
+// Live data feed (CricketData.org): "Sync now" from the scorer console, plus optional auto-sync every Feed:AutoSyncMinutes (default 3).
+builder.Services.AddSingleton(new CricketStream.Application.Features.Feed.FeedOptions(builder.Configuration.GetValue("Feed:AutoSyncMinutes", 3)));
+builder.Services.AddSingleton<CricketStream.Application.Features.Feed.IFeedKeyStore, FeedKeyStore>();
+builder.Services.AddHttpClient<CricketStream.Application.Features.Feed.IFeedProvider, CricketStream.Infrastructure.Feed.CricketDataProvider>(c => {
+    c.BaseAddress = new Uri(CricketStream.Infrastructure.Feed.CricketDataProvider.BaseUrl);
+    c.Timeout = TimeSpan.FromSeconds(15);
+});
+builder.Services.AddHostedService<FeedAutoSync>();
+
 // CORS: the SPA origins come from configuration; an empty list must not silently block everything in development.
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
 if (allowedOrigins.Length == 0 && builder.Environment.IsDevelopment())

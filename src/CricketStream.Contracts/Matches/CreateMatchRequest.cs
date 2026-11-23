@@ -9,4 +9,6 @@ public class CreateMatchRequest {
     public string? Title { get; set; }
     public string MatchFormat { get; set; } = "T20";
     public DateTimeOffset? ScheduledStart { get; set; }
+    /// <summary>In a series: which match this is (2 = 2nd ODI). Null = the next free number.</summary>
+    public int? SeriesMatchNumber { get; set; }
 }

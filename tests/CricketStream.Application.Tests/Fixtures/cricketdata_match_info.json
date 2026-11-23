@@ -1,0 +1,61 @@
+{
+ "data": {
+  "id": "f71a23e0-f244-4e76-8e6c-0655d76704c7",
+  "name": "Pakistan Women vs Ireland Women, 23rd Match, Super Six (B1 v A3), ICC Womens Emerging Nations Trophy, 2026",
+  "matchType": "t20",
+  "status": "Ireland Women won by 9 wkts",
+  "venue": "Karwan Cricket Ground, Ajman",
+  "date": "2026-11-20",
+  "dateTimeGMT": "2026-11-20T09:15:00",
+  "teams": [
+   "Pakistan Women",
+   "Ireland Women"
+  ],
+  "teamInfo": [
+   {
+    "name": "Ireland Women",
+    "shortname": "IRW",
+    "img": "https://g.cricapi.com/iapi/1420-637926315409640205.png?w=48"
+   },
+   {
+    "name": "Pakistan Women",
+    "shortname": "PAKW",
+    "img": "https://g.cricapi.com/iapi/67-637877074931980375.webp?w=48"
+   }
+  ],
+  "score": [
+   {
+    "r": 107,
+    "w": 10,
+    "o": 18.4,
+    "inning": "pakistan women Inning 1"
+   },
+   {
+    "r": 111,
+    "w": 1,
+    "o": 13.2,
+    "inning": "Pakistan Women,Ireland Women Inning 1"
+   }
+  ],
+  "tossWinner": "pakistan women",
+  "tossChoice": "bat",
+  "matchWinner": "Ireland Women",
+  "series_id": "267a5b0d-370a-4955-8016-17b8790cc33f",
+  "fantasyEnabled": true,
+  "bbbEnabled": false,
+  "hasSquad": false,
+  "matchStarted": true,
+  "matchEnded": true
+ },
+ "status": "success",
+ "info": {
+  "hitsToday": 12,
+  "hitsUsed": 1,
+  "hitsLimit": 100,
+  "credits": 0,
+  "server": 9,
+  "queryTime": 13.0176,
+  "s": 0,
+  "cache": 0
+ }
+}

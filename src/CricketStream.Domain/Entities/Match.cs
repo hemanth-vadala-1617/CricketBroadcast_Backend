@@ -20,6 +20,8 @@ public class Match : BaseEntity {
     public MatchResultType ResultType { get; set; } = MatchResultType.None;
     public string? ResultText { get; set; }
     public Guid? CurrentInningsId { get; set; }
+    /// <summary>Which match of its series this is (1 = 1st ODI); null outside a series.</summary>
+    public int? SeriesMatchNumber { get; set; }
 
     // The current stoppage (strategic timeout, drinks, lunch...), set while the match is Paused or in a RainDelay
     public BreakKind? BreakKind { get; set; }
@@ -39,6 +41,16 @@ public class Match : BaseEntity {
     public int WinProbHome { get; set; }
     public int WinProbDraw { get; set; }
     public int WinProbAway { get; set; }
+
+    // Live data feed (a licensed cricket data API): when enabled, the server reads the provider's scorecard every few seconds and
+    // writes it into this match through the manual-scorecard path. FeedStatus is the last outcome ("OK", or why it failed).
+    public string? FeedProvider { get; set; }
+    public string? FeedMatchId { get; set; }
+    public bool FeedEnabled { get; set; }
+    public DateTimeOffset? FeedLastSyncAt { get; set; }
+    public string? FeedStatus { get; set; }
+    /// <summary>JSON object: the provider's player name -> our player id, for names that do not match the squad by themselves.</summary>
+    public string? FeedPlayerMapJson { get; set; }
 
     /// <summary>Bumped on every state change; also the optimistic-concurrency token.
     /// Clients ignore messages with an older version.</summary>

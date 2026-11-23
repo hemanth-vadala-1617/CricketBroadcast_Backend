@@ -116,8 +116,13 @@ public static class BallEngine
             if (s == gone) s = newBatter; else n = newBatter;
         }
 
+        // Overs entered by hand (manual scorecard) can leave the innings mid-over in a way the Over rows do not show, so then the
+        // over ends when the innings total reaches a whole over. Without manual overs both rules are the same.
         var endOfOver = false;
-        if (outcome.IsLegal && w.Live.Count(b => b.OverId == over.Id && b.IsLegal) >= rules.BallsPerOver)
+        var overFull = w.TeamBallDelta == 0
+            ? w.Live.Count(b => b.OverId == over.Id && b.IsLegal) >= rules.BallsPerOver
+            : w.AdjustedLegalBalls > 0 && w.AdjustedLegalBalls % rules.BallsPerOver == 0;
+        if (outcome.IsLegal && overFull)
         {
             over.IsCompleted = true;
             endOfOver = true;

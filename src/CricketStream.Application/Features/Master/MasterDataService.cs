@@ -135,12 +135,21 @@ public class MasterDataService : IMasterDataService {
         Id = t.Id, Name = t.Name, ShortName = t.ShortName, Season = t.Season, Format = t.Format.ToString(), StartDate = t.StartDate,
         EndDate = t.EndDate, LogoUrl = t.LogoUrl, Status = t.Status, Description = t.Description,
         DefaultMatchRulesId = t.DefaultMatchRulesId, OverlayThemeId = t.OverlayThemeId,
+        Kind = t.Kind.ToString(), SeriesMatches = t.SeriesMatches, SeriesTeamAId = t.SeriesTeamAId, SeriesTeamBId = t.SeriesTeamBId,
     };
+
+    private async Task<TournamentDto> MapWithStandingAsync(Tournament t) {
+        var dto = Map(t);
+        dto.Standing = await SeriesScore.StandingAsync(_db, t);
+        return dto;
+    }
 
     public async Task<List<TournamentDto>> ListTournamentsAsync(string? search) {
         var q = _db.Tournaments.AsNoTracking().AsQueryable();
         if (Like(search) is { } like) q = q.Where(t => t.Name.ToLower().Contains(like) || t.ShortName.ToLower().Contains(like));
-        return (await q.OrderByDescending(t => t.StartDate).ToListAsync()).Select(Map).ToList();
+        var list = new List<TournamentDto>();
+        foreach (var t in await q.OrderByDescending(t => t.StartDate).ToListAsync()) list.Add(await MapWithStandingAsync(t));
+        return list;
     }
 
     public async Task<Result<TournamentDto>> SaveTournamentAsync(Guid? id, TournamentDto dto) {
@@ -148,14 +157,38 @@ public class MasterDataService : IMasterDataService {
         if (bad is not null) return Bad<TournamentDto>(bad);
         if (dto.DefaultMatchRulesId is { } r && !await _db.MatchRules.AnyAsync(x => x.Id == r)) return Bad<TournamentDto>("Default match rules not found.");
         if (dto.OverlayThemeId is { } th && !await _db.OverlayThemes.AnyAsync(x => x.Id == th)) return Bad<TournamentDto>("Overlay theme not found.");
+        if (!Enum.TryParse<CompetitionKind>(dto.Kind, true, out var kind)) return Bad<TournamentDto>("Choose Tournament or Series.");
+        if (kind == CompetitionKind.Series) {
+            if (dto.SeriesTeamAId is not { } sa || dto.SeriesTeamBId is not { } sb) return Bad<TournamentDto>("A series needs its two teams.");
+            if (sa == sb) return Bad<TournamentDto>("The two teams of a series must be different.");
+            if (await _db.Teams.CountAsync(x => x.Id == sa || x.Id == sb) != 2) return Bad<TournamentDto>("Team not found.");
+            if (dto.SeriesMatches is not (>= 1 and <= 15)) return Bad<TournamentDto>("A series has between 1 and 15 matches.");
+        }
         Tournament? t;
         if (id is null) { t = new Tournament(); _db.Tournaments.Add(t); }
         else { t = await _db.Tournaments.FirstOrDefaultAsync(x => x.Id == id); if (t is null) return Missing<TournamentDto>("Tournament"); }
+        if (id is not null && kind == CompetitionKind.Series) {
+            // a series that already has matches keeps its two teams, and cannot have fewer matches than it has numbered
+            var matches = await _db.Matches.Where(m => m.TournamentId == t.Id && m.Status != MatchStatus.Cancelled).ToListAsync();
+            if (matches.Any(m => (m.HomeTeamId != dto.SeriesTeamAId && m.HomeTeamId != dto.SeriesTeamBId) || (m.AwayTeamId != dto.SeriesTeamAId && m.AwayTeamId != dto.SeriesTeamBId)))
+                return Bad<TournamentDto>("This competition has matches between other teams, so it cannot be a series of these two teams.");
+            if (matches.Max(m => m.SeriesMatchNumber) is { } top && top > dto.SeriesMatches) return Bad<TournamentDto>($"Match {top} of the series already exists; the series needs at least {top} matches.");
+        }
+        t.Kind = kind;
+        t.SeriesMatches = kind == CompetitionKind.Series ? dto.SeriesMatches : null;
+        t.SeriesTeamAId = kind == CompetitionKind.Series ? dto.SeriesTeamAId : null;
+        t.SeriesTeamBId = kind == CompetitionKind.Series ? dto.SeriesTeamBId : null;
+        if (kind == CompetitionKind.Series) {
+            // both teams belong to the series, so the Teams page files them under it
+            foreach (var team in new[] { t.SeriesTeamAId!.Value, t.SeriesTeamBId!.Value })
+                if (!await _db.TournamentTeams.AnyAsync(x => x.TournamentId == t.Id && x.TeamId == team))
+                    _db.TournamentTeams.Add(new TournamentTeam { TournamentId = t.Id, TeamId = team });
+        }
         t.Name = dto.Name.Trim(); t.ShortName = dto.ShortName.Trim(); t.Season = dto.Season?.Trim() ?? ""; t.Format = Enum.Parse<MatchFormat>(dto.Format, true);
         t.StartDate = dto.StartDate; t.EndDate = dto.EndDate; t.LogoUrl = dto.LogoUrl; t.Status = string.IsNullOrWhiteSpace(dto.Status) ? "Upcoming" : dto.Status;
         t.Description = dto.Description; t.DefaultMatchRulesId = dto.DefaultMatchRulesId; t.OverlayThemeId = dto.OverlayThemeId; t.UpdatedAt = DateTimeOffset.UtcNow;
         await _db.SaveChangesAsync();
-        return Result<TournamentDto>.Ok(Map(t));
+        return Result<TournamentDto>.Ok(await MapWithStandingAsync(t));
     }
 
     public async Task<Result<bool>> DeleteTournamentAsync(Guid id) {

@@ -6,7 +6,8 @@ namespace CricketStream.API.Controllers;
 
 /// <summary>Image uploads for team logos, player cut-outs, stadium backgrounds and banners.
 /// The type is decided from the file's first bytes, never from its name or declared content type; SVG is refused.</summary>
-[Route("api/media"), Authorize(Roles = Roles.Admin)]
+// Scorers and producers upload too: a photo popped up on the overlay during play has to be uploaded there and then.
+[Route("api/media"), Authorize(Roles = Roles.Graphics)]
 public class MediaController : ApiControllerBase {
     private const long MaxBytes = 5 * 1024 * 1024;
     private readonly UploadOptions _options;

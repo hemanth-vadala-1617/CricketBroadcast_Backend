@@ -15,8 +15,16 @@ public sealed class InningsWork
     public List<Ball> Balls { get; private init; } = new();
     public List<Over> Overs { get; private init; } = new();
     public List<InningsBatterStatus> Statuses { get; private init; } = new();
+    /// <summary>Figures entered by hand (differences from the ball log), see ManualAdjust.</summary>
+    public List<ScoreAdjustment> Adjustments { get; private init; } = new();
 
     public MatchRules Rules => Match.MatchRules;
+
+    /// <summary>Legal balls added by hand to the innings total (0 when the overs come only from balls).</summary>
+    public int TeamBallDelta => ManualAdjust.TeamBalls(Adjustments);
+
+    /// <summary>Legal balls in the innings, including any entered by hand.</summary>
+    public int AdjustedLegalBalls => Live.Count(b => b.IsLegal) + TeamBallDelta;
 
     /// <summary>Players who cannot bat in this innings (absent hurt).</summary>
     public HashSet<Guid> AbsentHurt() => Statuses.Where(s => s.Kind == BatterStatusKind.AbsentHurt).Select(s => s.PlayerId).ToHashSet();
@@ -34,7 +42,8 @@ public sealed class InningsWork
     public IEnumerable<Ball> Live => Balls.Where(b => !b.IsVoided);
 
     public HashSet<Guid> Dismissed() =>
-        Live.Where(b => b.IsWicket && b.Dismissal is not null).Select(b => b.Dismissal!.DismissedPlayerId).ToHashSet();
+        Live.Where(b => b.IsWicket && b.Dismissal is not null).Select(b => b.Dismissal!.DismissedPlayerId)
+            .Concat(ManualAdjust.ManualOuts(Adjustments).Select(a => a.PlayerId)).ToHashSet();
 
     public List<MatchPlayer> BattingXi() =>
         Match.MatchPlayers.Where(p => p.TeamId == Innings.BattingTeamId && p.IsPlayingXI).ToList();
@@ -45,17 +54,19 @@ public sealed class InningsWork
     public bool IsBowlerEligibleSquad(Guid playerId) =>
         Match.MatchPlayers.Any(p => p.TeamId == Innings.BowlingTeamId && p.PlayerId == playerId && p.IsPlayingXI);
 
-    public int BowlerLegalBalls(Guid bowlerId) => Live.Count(b => b.BowlerId == bowlerId && b.IsLegal);
+    public int BowlerLegalBalls(Guid bowlerId) =>
+        Live.Count(b => b.BowlerId == bowlerId && b.IsLegal) + (ManualAdjust.Bowler(Adjustments, bowlerId)?.Balls ?? 0);
 
     public int LiveBallsInOver(Over o) => Live.Count(b => b.OverId == o.Id);
 
     public void RecomputeTotals()
     {
         var live = Live.ToList();
-        Innings.TotalRuns = live.Sum(b => b.RunsBat + b.RunsExtra) + Innings.PenaltyRuns;
-        Innings.TotalExtras = live.Sum(b => b.RunsExtra) + Innings.PenaltyRuns;
-        Innings.TotalWickets = live.Count(b => b.IsWicket);
-        Innings.LegalBalls = live.Count(b => b.IsLegal);
+        var t = ManualAdjust.Team(Adjustments);
+        Innings.TotalRuns = live.Sum(b => b.RunsBat + b.RunsExtra) + Innings.PenaltyRuns + (t?.Runs ?? 0);
+        Innings.TotalExtras = live.Sum(b => b.RunsExtra) + Innings.PenaltyRuns + (t?.Extras ?? 0);
+        Innings.TotalWickets = live.Count(b => b.IsWicket) + (t?.Wickets ?? 0);
+        Innings.LegalBalls = Math.Max(0, live.Count(b => b.IsLegal) + (t?.Balls ?? 0));
         Innings.UpdatedAt = DateTimeOffset.UtcNow;
     }
 
@@ -80,7 +91,8 @@ public sealed class InningsWork
         var overs = await db.Overs.Where(o => o.InningsId == innings.Id).OrderBy(o => o.OverNumber).ToListAsync();
 
         var statuses = await db.InningsBatterStatuses.Where(s => s.InningsId == innings.Id).OrderBy(s => s.AfterBallSequence).ToListAsync();
+        var adjustments = await db.ScoreAdjustments.Where(a => a.InningsId == innings.Id).ToListAsync();
 
-        return Result<InningsWork>.Ok(new InningsWork { Match = match, Innings = innings, Balls = balls, Overs = overs, Statuses = statuses });
+        return Result<InningsWork>.Ok(new InningsWork { Match = match, Innings = innings, Balls = balls, Overs = overs, Statuses = statuses, Adjustments = adjustments });
     }
 }

@@ -22,4 +22,7 @@ public class MatchResponse {
     public string? TossDecision { get; set; }
     public string? ResultText { get; set; }
     public int SquadSize { get; set; }
+    public int? SeriesMatchNumber { get; set; }
+    /// <summary>"2nd ODI" for a series match, else null.</summary>
+    public string? SeriesLabel { get; set; }
 }

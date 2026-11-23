@@ -1,0 +1,674 @@
+{
+ "data": {
+  "id": "f71a23e0-f244-4e76-8e6c-0655d76704c7",
+  "name": "Pakistan Women vs Ireland Women, 23rd Match, Super Six (B1 v A3), ICC Womens Emerging Nations Trophy, 2026",
+  "matchType": "t20",
+  "status": "Ireland Women won by 9 wkts",
+  "venue": "Karwan Cricket Ground, Ajman",
+  "date": "2026-11-20",
+  "dateTimeGMT": "2026-11-20T09:15:00",
+  "teams": [
+   "Pakistan Women",
+   "Ireland Women"
+  ],
+  "teamInfo": [
+   {
+    "name": "Ireland Women",
+    "shortname": "IRW",
+    "img": "https://g.cricapi.com/iapi/1420-637926315409640205.png?w=48"
+   },
+   {
+    "name": "Pakistan Women",
+    "shortname": "PAKW",
+    "img": "https://g.cricapi.com/iapi/67-637877074931980375.webp?w=48"
+   }
+  ],
+  "score": [
+   {
+    "r": 107,
+    "w": 10,
+    "o": 18.4,
+    "inning": "pakistan women Inning 1"
+   },
+   {
+    "r": 111,
+    "w": 1,
+    "o": 13.2,
+    "inning": "Pakistan Women,Ireland Women Inning 1"
+   }
+  ],
+  "tossWinner": "pakistan women",
+  "tossChoice": "bat",
+  "matchWinner": "Ireland Women",
+  "series_id": "267a5b0d-370a-4955-8016-17b8790cc33f",
+  "scorecard": [
+   {
+    "batting": [
+     {
+      "batsman": {
+       "id": "72456e82-726c-4566-aaaf-021f94904b2c",
+       "name": "Sadaf Shamas",
+       "cricbuzz_id": "26157"
+      },
+      "dismissal": "catch",
+      "bowler": {
+       "id": "99c3c842-d32d-41fc-ac59-48524aafe484",
+       "name": "Georgina Dempsey",
+       "cricbuzz_id": "19557"
+      },
+      "catcher": {
+       "id": "708dd277-acc3-47d1-a698-e0328407451d",
+       "name": "Alana Dalzell",
+       "cricbuzz_id": "26211"
+      },
+      "dismissal-text": "c Alana Dalzell b Georgina Dempsey",
+      "r": 7,
+      "b": 7,
+      "4s": 1,
+      "6s": 0,
+      "sr": 100
+     },
+     {
+      "batsman": {
+       "id": "dcfa4890-d24c-450c-be80-0ef7c2295231",
+       "name": "Shawaal Zulfiqar",
+       "cricbuzz_id": "38622"
+      },
+      "dismissal": "lbw",
+      "bowler": {
+       "id": "cf1644b6-cce2-4057-a3d3-f7e041e80e80",
+       "name": "Aimee Maguire",
+       "cricbuzz_id": "38358"
+      },
+      "dismissal-text": "lbw b Aimee Maguire",
+      "r": 1,
+      "b": 3,
+      "4s": 0,
+      "6s": 0,
+      "sr": 33.33
+     },
+     {
+      "batsman": {
+       "id": "10b1c9f7-b5a3-41ce-bb31-205e33f0fce2",
+       "name": "Muneeba Ali",
+       "cricbuzz_id": "11394"
+      },
+      "dismissal": "catch",
+      "bowler": {
+       "id": "fe23acfd-b513-43f3-8d65-56a1d0436a92",
+       "name": "Kia McCartney",
+       "cricbuzz_id": "38365"
+      },
+      "catcher": {
+       "id": "c9730321-a1b9-4727-900a-4a4e79290286",
+       "name": "Amy Hunter",
+       "cricbuzz_id": "19572"
+      },
+      "dismissal-text": "c Amy Hunter b Kia McCartney",
+      "r": 14,
+      "b": 14,
+      "4s": 2,
+      "6s": 0,
+      "sr": 100
+     },
+     {
+      "batsman": {
+       "id": "68e01248-c6f9-4904-9cae-dd207e632829",
+       "name": "Eyman Fatima",
+       "cricbuzz_id": "38561"
+      },
+      "dismissal": "catch",
+      "bowler": {
+       "id": "a424823e-1eb6-45e4-95dd-4e47b308b484",
+       "name": "Louise Little",
+       "cricbuzz_id": "12760"
+      },
+      "catcher": {
+       "id": "b5762424-a944-4a68-8441-8e1fa6479103",
+       "name": "Cara Murray",
+       "cricbuzz_id": "13741"
+      },
+      "dismissal-text": "c Cara Murray b Louise Little",
+      "r": 12,
+      "b": 14,
+      "4s": 1,
+      "6s": 0,
+      "sr": 85.71
+     },
+     {
+      "batsman": {
+       "id": "03e3a0bf-6094-4ed1-8c55-208e56f1ecfa",
+       "name": "Ayesha Zafar",
+       "cricbuzz_id": "11885"
+      },
+      "dismissal": "catch",
+      "bowler": {
+       "id": "fe23acfd-b513-43f3-8d65-56a1d0436a92",
+       "name": "Kia McCartney",
+       "cricbuzz_id": "38365"
+      },
+      "catcher": {
+       "id": "5104565d-762f-45fc-a0f9-f4f530e55088",
+       "name": "Lara Maritz",
+       "cricbuzz_id": "12762"
+      },
+      "dismissal-text": "c Lara Maritz b Kia McCartney",
+      "r": 8,
+      "b": 12,
+      "4s": 1,
+      "6s": 0,
+      "sr": 66.67
+     },
+     {
+      "batsman": {
+       "id": "b9634cee-0acd-40e8-8ba7-d370aae27312",
+       "name": "Omaima Sohail",
+       "cricbuzz_id": "14171"
+      },
+      "dismissal": "stumped",
+      "bowler": {
+       "id": "a424823e-1eb6-45e4-95dd-4e47b308b484",
+       "name": "Louise Little",
+       "cricbuzz_id": "12760"
+      },
+      "catcher": {
+       "id": "c9730321-a1b9-4727-900a-4a4e79290286",
+       "name": "Amy Hunter",
+       "cricbuzz_id": "19572"
+      },
+      "dismissal-text": "st Amy Hunter b Louise Little",
+      "r": 35,
+      "b": 30,
+      "4s": 3,
+      "6s": 0,
+      "sr": 116.67
+     },
+     {
+      "batsman": {
+       "id": "e990419c-e65e-497a-8435-ca55f0f3d56b",
+       "name": "Tuba Hassan",
+       "cricbuzz_id": "24521"
+      },
+      "dismissal": "runout",
+      "bowler": {
+       "id": "fe23acfd-b513-43f3-8d65-56a1d0436a92",
+       "name": "Kia McCartney",
+       "cricbuzz_id": "38365"
+      },
+      "catcher": {
+       "id": "fe23acfd-b513-43f3-8d65-56a1d0436a92",
+       "name": "Kia McCartney",
+       "cricbuzz_id": "38365"
+      },
+      "dismissal-text": "run out (Kia McCartney)",
+      "r": 20,
+      "b": 21,
+      "4s": 2,
+      "6s": 0,
+      "sr": 95.24
+     },
+     {
+      "batsman": {
+       "id": "620119d5-f3ad-4a20-a4e8-45f81e559b83",
+       "name": "Umm-e-Hani",
+       "cricbuzz_id": "33260"
+      },
+      "dismissal": "catch",
+      "bowler": {
+       "id": "b5762424-a944-4a68-8441-8e1fa6479103",
+       "name": "Cara Murray",
+       "cricbuzz_id": "13741"
+      },
+      "catcher": {
+       "id": "83be6d4b-847f-4e71-bc7a-b2206aa1e079",
+       "name": "Gaby Lewis",
+       "cricbuzz_id": "11258"
+      },
+      "dismissal-text": "c Gaby Lewis b Cara Murray",
+      "r": 1,
+      "b": 2,
+      "4s": 0,
+      "6s": 0,
+      "sr": 50
+     },
+     {
+      "batsman": {
+       "id": "aafcfa3d-09e4-4a7c-b49f-cb3bf318bdb9",
+       "name": "Tasmia Rubab",
+       "cricbuzz_id": "1427983"
+      },
+      "dismissal": "catch",
+      "bowler": {
+       "id": "b5762424-a944-4a68-8441-8e1fa6479103",
+       "name": "Cara Murray",
+       "cricbuzz_id": "13741"
+      },
+      "catcher": {
+       "id": "a424823e-1eb6-45e4-95dd-4e47b308b484",
+       "name": "Louise Little",
+       "cricbuzz_id": "12760"
+      },
+      "dismissal-text": "c Louise Little b Cara Murray",
+      "r": 1,
+      "b": 2,
+      "4s": 0,
+      "6s": 0,
+      "sr": 50
+     },
+     {
+      "batsman": {
+       "id": "a848311f-9c52-4568-8606-231eceb5ca3f",
+       "name": "Nashra Sandhu",
+       "cricbuzz_id": "12275"
+      },
+      "dismissal-text": "not out",
+      "r": 2,
+      "b": 2,
+      "4s": 0,
+      "6s": 0,
+      "sr": 100
+     },
+     {
+      "batsman": {
+       "id": "6389c71e-c819-4eba-aecd-d0bc8a7c8d81",
+       "name": "Momina Riasat",
+       "cricbuzz_id": "1468806"
+      },
+      "dismissal": "hitwicket",
+      "bowler": {
+       "id": "a424823e-1eb6-45e4-95dd-4e47b308b484",
+       "name": "Louise Little",
+       "cricbuzz_id": "12760"
+      },
+      "dismissal-text": "hit wkt b Louise Little",
+      "r": 2,
+      "b": 5,
+      "4s": 0,
+      "6s": 0,
+      "sr": 40
+     }
+    ],
+    "bowling": [
+     {
+      "bowler": {
+       "id": "99c3c842-d32d-41fc-ac59-48524aafe484",
+       "name": "Georgina Dempsey",
+       "cricbuzz_id": "19557"
+      },
+      "o": 3,
+      "m": 0,
+      "r": 22,
+      "w": 1,
+      "nb": 0,
+      "wd": 1,
+      "eco": 7.3
+     },
+     {
+      "bowler": {
+       "id": "cf1644b6-cce2-4057-a3d3-f7e041e80e80",
+       "name": "Aimee Maguire",
+       "cricbuzz_id": "38358"
+      },
+      "o": 4,
+      "m": 0,
+      "r": 15,
+      "w": 1,
+      "nb": 0,
+      "wd": 1,
+      "eco": 3.8
+     },
+     {
+      "bowler": {
+       "id": "fe23acfd-b513-43f3-8d65-56a1d0436a92",
+       "name": "Kia McCartney",
+       "cricbuzz_id": "38365"
+      },
+      "o": 4,
+      "m": 0,
+      "r": 24,
+      "w": 2,
+      "nb": 0,
+      "wd": 0,
+      "eco": 6
+     },
+     {
+      "bowler": {
+       "id": "a424823e-1eb6-45e4-95dd-4e47b308b484",
+       "name": "Louise Little",
+       "cricbuzz_id": "12760"
+      },
+      "o": 3.4,
+      "m": 0,
+      "r": 21,
+      "w": 3,
+      "nb": 0,
+      "wd": 1,
+      "eco": 5.7
+     },
+     {
+      "bowler": {
+       "id": "b5762424-a944-4a68-8441-8e1fa6479103",
+       "name": "Cara Murray",
+       "cricbuzz_id": "13741"
+      },
+      "o": 3,
+      "m": 0,
+      "r": 18,
+      "w": 2,
+      "nb": 0,
+      "wd": 0,
+      "eco": 6
+     },
+     {
+      "bowler": {
+       "id": "5104565d-762f-45fc-a0f9-f4f530e55088",
+       "name": "Lara Maritz",
+       "cricbuzz_id": "12762"
+      },
+      "o": 1,
+      "m": 0,
+      "r": 7,
+      "w": 0,
+      "nb": 0,
+      "wd": 1,
+      "eco": 7
+     }
+    ],
+    "catching": [
+     {
+      "catcher": {
+       "id": "708dd277-acc3-47d1-a698-e0328407451d",
+       "name": "Alana Dalzell",
+       "cricbuzz_id": "26211"
+      },
+      "stumped": 0,
+      "runout": 0,
+      "catch": 1,
+      "cb": 0,
+      "lbw": 0,
+      "bowled": 0
+     },
+     {
+      "catcher": {
+       "id": "c9730321-a1b9-4727-900a-4a4e79290286",
+       "name": "Amy Hunter",
+       "cricbuzz_id": "19572"
+      },
+      "stumped": 1,
+      "runout": 0,
+      "catch": 1,
+      "cb": 0,
+      "lbw": 0,
+      "bowled": 0
+     },
+     {
+      "catcher": {
+       "id": "b5762424-a944-4a68-8441-8e1fa6479103",
+       "name": "Cara Murray",
+       "cricbuzz_id": "13741"
+      },
+      "stumped": 0,
+      "runout": 0,
+      "catch": 1,
+      "cb": 0,
+      "lbw": 0,
+      "bowled": 0
+     },
+     {
+      "catcher": {
+       "id": "5104565d-762f-45fc-a0f9-f4f530e55088",
+       "name": "Lara Maritz",
+       "cricbuzz_id": "12762"
+      },
+      "stumped": 0,
+      "runout": 0,
+      "catch": 1,
+      "cb": 0,
+      "lbw": 0,
+      "bowled": 0
+     },
+     {
+      "catcher": {
+       "id": "fe23acfd-b513-43f3-8d65-56a1d0436a92",
+       "name": "Kia McCartney",
+       "cricbuzz_id": "38365"
+      },
+      "stumped": 0,
+      "runout": 1,
+      "catch": 0,
+      "cb": 0,
+      "lbw": 0,
+      "bowled": 0
+     },
+     {
+      "catcher": {
+       "id": "83be6d4b-847f-4e71-bc7a-b2206aa1e079",
+       "name": "Gaby Lewis",
+       "cricbuzz_id": "11258"
+      },
+      "stumped": 0,
+      "runout": 0,
+      "catch": 1,
+      "cb": 0,
+      "lbw": 0,
+      "bowled": 0
+     },
+     {
+      "catcher": {
+       "id": "a424823e-1eb6-45e4-95dd-4e47b308b484",
+       "name": "Louise Little",
+       "cricbuzz_id": "12760"
+      },
+      "stumped": 0,
+      "runout": 0,
+      "catch": 1,
+      "cb": 0,
+      "lbw": 0,
+      "bowled": 0
+     },
+     {
+      "stumped": 0,
+      "runout": 0,
+      "catch": 0,
+      "cb": 0,
+      "lbw": 1,
+      "bowled": 0,
+      "catcher": {
+       "id": "cf1644b6-cce2-4057-a3d3-f7e041e80e80",
+       "name": "Aimee Maguire",
+       "cricbuzz_id": "38358"
+      }
+     }
+    ],
+    "extras": {},
+    "totals": {},
+    "inning": "pakistan women Inning 1"
+   },
+   {
+    "batting": [
+     {
+      "batsman": {
+       "id": "c9730321-a1b9-4727-900a-4a4e79290286",
+       "name": "Amy Hunter",
+       "cricbuzz_id": "19572"
+      },
+      "dismissal-text": "not out",
+      "r": 37,
+      "b": 32,
+      "4s": 4,
+      "6s": 0,
+      "sr": 115.63
+     },
+     {
+      "batsman": {
+       "id": "83be6d4b-847f-4e71-bc7a-b2206aa1e079",
+       "name": "Gaby Lewis",
+       "cricbuzz_id": "11258"
+      },
+      "dismissal": "catch",
+      "bowler": {
+       "id": "b9634cee-0acd-40e8-8ba7-d370aae27312",
+       "name": "Omaima Sohail",
+       "cricbuzz_id": "14171"
+      },
+      "catcher": {
+       "id": "6389c71e-c819-4eba-aecd-d0bc8a7c8d81",
+       "name": "Momina Riasat",
+       "cricbuzz_id": "1468806"
+      },
+      "dismissal-text": "c Momina Riasat b Omaima Sohail",
+      "r": 71,
+      "b": 46,
+      "4s": 9,
+      "6s": 1,
+      "sr": 154.35
+     },
+     {
+      "batsman": {
+       "id": "5104565d-762f-45fc-a0f9-f4f530e55088",
+       "name": "Lara Maritz",
+       "cricbuzz_id": "12762"
+      },
+      "dismissal-text": "not out",
+      "r": 1,
+      "b": 3,
+      "4s": 0,
+      "6s": 0,
+      "sr": 33.33
+     }
+    ],
+    "bowling": [
+     {
+      "bowler": {
+       "id": "620119d5-f3ad-4a20-a4e8-45f81e559b83",
+       "name": "Umm-e-Hani",
+       "cricbuzz_id": "33260"
+      },
+      "o": 2,
+      "m": 0,
+      "r": 20,
+      "w": 0,
+      "nb": 0,
+      "wd": 0,
+      "eco": 10
+     },
+     {
+      "bowler": {
+       "id": "6389c71e-c819-4eba-aecd-d0bc8a7c8d81",
+       "name": "Momina Riasat",
+       "cricbuzz_id": "1468806"
+      },
+      "o": 3,
+      "m": 0,
+      "r": 25,
+      "w": 0,
+      "nb": 0,
+      "wd": 0,
+      "eco": 8.3
+     },
+     {
+      "bowler": {
+       "id": "aafcfa3d-09e4-4a7c-b49f-cb3bf318bdb9",
+       "name": "Tasmia Rubab",
+       "cricbuzz_id": "1427983"
+      },
+      "o": 1,
+      "m": 0,
+      "r": 12,
+      "w": 0,
+      "nb": 0,
+      "wd": 0,
+      "eco": 12
+     },
+     {
+      "bowler": {
+       "id": "a848311f-9c52-4568-8606-231eceb5ca3f",
+       "name": "Nashra Sandhu",
+       "cricbuzz_id": "12275"
+      },
+      "o": 4,
+      "m": 0,
+      "r": 24,
+      "w": 0,
+      "nb": 0,
+      "wd": 0,
+      "eco": 6
+     },
+     {
+      "bowler": {
+       "id": "e990419c-e65e-497a-8435-ca55f0f3d56b",
+       "name": "Tuba Hassan",
+       "cricbuzz_id": "24521"
+      },
+      "o": 1,
+      "m": 0,
+      "r": 8,
+      "w": 0,
+      "nb": 0,
+      "wd": 0,
+      "eco": 8
+     },
+     {
+      "bowler": {
+       "id": "b9634cee-0acd-40e8-8ba7-d370aae27312",
+       "name": "Omaima Sohail",
+       "cricbuzz_id": "14171"
+      },
+      "o": 2,
+      "m": 0,
+      "r": 14,
+      "w": 1,
+      "nb": 0,
+      "wd": 0,
+      "eco": 7
+     },
+     {
+      "bowler": {
+       "id": "03e3a0bf-6094-4ed1-8c55-208e56f1ecfa",
+       "name": "Ayesha Zafar",
+       "cricbuzz_id": "11885"
+      },
+      "o": 0.2,
+      "m": 0,
+      "r": 8,
+      "w": 0,
+      "nb": 1,
+      "wd": 1,
+      "eco": 24
+     }
+    ],
+    "catching": [
+     {
+      "catcher": {
+       "id": "6389c71e-c819-4eba-aecd-d0bc8a7c8d81",
+       "name": "Momina Riasat",
+       "cricbuzz_id": "1468806"
+      },
+      "stumped": 0,
+      "runout": 0,
+      "catch": 1,
+      "cb": 0,
+      "lbw": 0,
+      "bowled": 0
+     }
+    ],
+    "extras": {},
+    "totals": {},
+    "inning": "Pakistan Women,Ireland Women Inning 1"
+   }
+  ],
+  "matchStarted": true,
+  "matchEnded": true
+ },
+ "status": "success",
+ "info": {
+  "hitsToday": 11,
+  "hitsUsed": 10,
+  "hitsLimit": 100,
+  "credits": 0,
+  "server": 5,
+  "queryTime": 20.2756,
+  "s": 0,
+  "cache": 0
+ }
+}

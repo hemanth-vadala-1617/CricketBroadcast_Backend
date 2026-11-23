@@ -13,4 +13,10 @@ public class Tournament : BaseEntity {
     public string? Description { get; set; }
     public Guid? DefaultMatchRulesId { get; set; }
     public Guid? OverlayThemeId { get; set; }
+
+    // A bilateral series: two teams, a set number of matches; the series score comes from the results of its matches.
+    public CompetitionKind Kind { get; set; } = CompetitionKind.Tournament;
+    public int? SeriesMatches { get; set; }
+    public Guid? SeriesTeamAId { get; set; }
+    public Guid? SeriesTeamBId { get; set; }
 }

@@ -15,6 +15,7 @@ public interface ICricketDbContext {
     DbSet<MatchStaff> MatchStaff { get; }
     DbSet<Innings> Innings { get; }
     DbSet<InningsBatterStatus> InningsBatterStatuses { get; }
+    DbSet<ScoreAdjustment> ScoreAdjustments { get; }
     DbSet<Over> Overs { get; }
     DbSet<Ball> Balls { get; }
     DbSet<Dismissal> Dismissals { get; }

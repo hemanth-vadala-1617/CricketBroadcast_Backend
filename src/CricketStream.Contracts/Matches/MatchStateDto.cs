@@ -31,6 +31,13 @@ public class MatchStateDto {
 
     public LastBallDto? LastBall { get; set; }
 
+    /// <summary>Set when this match is part of a series: "2nd ODI" and the series score, for the scorebug.</summary>
+    public SeriesInfoDto? Series { get; set; }
+
+    /// <summary>The batter who has just been dismissed (the last ball of the current innings was a wicket, or a batter was marked out
+    /// in the manual scorecard), with his final figures, for the IPL-style "OUT" card. Id is new for every dismissal.</summary>
+    public OutBatterDto? LastDismissal { get; set; }
+
     /// <summary>The stoppage in progress (strategic timeout, drinks break, lunch...), or null while play is on.</summary>
     public BreakDto? Break { get; set; }
 
@@ -97,6 +104,9 @@ public class InningsStateDto {
     public bool IsDls { get; set; }                  // overs and/or target were revised (rain, DLS)
     public int OversLimit { get; set; }              // overs this innings is limited to (0 = unlimited)
     public int DeadBalls { get; set; }               // dead balls called in this innings; a change flashes DEAD BALL on the overlay
+    public bool HasManualFigures { get; set; }       // some figures of this innings were typed in by hand (Edit scorecard / data feed)
+    /// <summary>Runs and wickets in the last five overs bowled (the current over included), for the "LAST 5 OVERS 25/1" tile.</summary>
+    public RecentOversDto LastFiveOvers { get; set; } = new();
     public BatterDto? Striker { get; set; }
     public BatterDto? NonStriker { get; set; }
     public BowlerDto? Bowler { get; set; }
@@ -175,6 +185,41 @@ public class BreakDto {
     public int ElapsedSeconds { get; set; }              // how long it has lasted when this state was built (clients add the time since they received it)
 }
 
+public class RecentOversDto {
+    public int Overs { get; set; }
+    public int Runs { get; set; }
+    public int Wickets { get; set; }
+}
+
+public class SeriesInfoDto {
+    public string Name { get; set; } = string.Empty;
+    public string ShortName { get; set; } = string.Empty;
+    /// <summary>"2nd ODI" (empty when the match has no number).</summary>
+    public string MatchLabel { get; set; } = string.Empty;
+    public int TotalMatches { get; set; }
+    public int HomeWins { get; set; }
+    public int AwayWins { get; set; }
+    /// <summary>"IND lead 1-0", "Series level 1-1"...</summary>
+    public string ScoreText { get; set; } = string.Empty;
+}
+
+public class OutBatterDto {
+    public string Id { get; set; } = string.Empty;
+    public Guid PlayerId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string ShortName { get; set; } = string.Empty;
+    public string? PhotoUrl { get; set; }
+    public int Runs { get; set; }
+    public int Balls { get; set; }
+    public int Fours { get; set; }
+    public int Sixes { get; set; }
+    public decimal StrikeRate { get; set; }
+    public string DismissalText { get; set; } = string.Empty;
+    /// <summary>"85-3 (10.2)": the score when he was out, or empty when not known (a manual entry).</summary>
+    public string FallOfWicket { get; set; } = string.Empty;
+    public string? BowlerName { get; set; }
+}
+
 public class MilestoneDto {
     public string Id { get; set; } = string.Empty;       // ballId + kind + value: unique per occurrence
     public string Kind { get; set; } = string.Empty;     // Runs (batter reached Value), Maiden, FourWickets, FiveWickets
@@ -218,6 +263,21 @@ public class TestClockDto {
     public int Session { get; set; }
     public string OversLeftToday { get; set; } = "0.0";
     public int OversLostToday { get; set; }
+    /// <summary>Today's sessions (1..sessions per day): what was scored in each, for the session summary graphic.</summary>
+    public List<SessionFiguresDto> Sessions { get; set; } = new();
+}
+
+public class SessionFiguresDto {
+    public int Session { get; set; }
+    public int Runs { get; set; }
+    public int Wickets { get; set; }
+    public int LegalBalls { get; set; }
+    public string Overs { get; set; } = "0.0";
+    public decimal RunRate { get; set; }
+    /// <summary>The session in progress now.</summary>
+    public bool IsCurrent { get; set; }
+    /// <summary>A ball has been bowled in it (or it is the current one).</summary>
+    public bool Started { get; set; }
 }
 
 public class WinProbabilityDto {
@@ -296,6 +356,8 @@ public class BatterLineDto {
     public decimal StrikeRate { get; set; }
     public string Status { get; set; } = string.Empty;   // batting, not out, out, retired hurt
     public string DismissalText { get; set; } = string.Empty;
+    /// <summary>Marked out by hand in the manual scorecard (true), rather than on a ball (that one can only be undone/edited).</summary>
+    public bool OutByHand { get; set; }
 }
 
 public class BowlerLineDto {

@@ -21,6 +21,7 @@ public class MatchStateService : IMatchStateService {
             .Include(m => m.MatchPlayers).ThenInclude(mp => mp.Player)
             .Include(m => m.Innings).ThenInclude(i => i.Overs).ThenInclude(o => o.Balls).ThenInclude(b => b.Dismissal)
             .Include(m => m.Innings).ThenInclude(i => i.BatterStatuses)
+            .Include(m => m.Innings).ThenInclude(i => i.Adjustments)
             .FirstOrDefaultAsync(m => m.Id == matchId);
         if (match is null) return null;
         if (match.OverlayTheme is null && match.Tournament.OverlayThemeId is { } tournamentTheme)
@@ -28,7 +29,17 @@ public class MatchStateService : IMatchStateService {
         var graphics = await _db.OverlayGraphicStates.AsNoTracking().Where(g => g.MatchId == matchId).ToListAsync();
         var lastPenalty = await _db.AuditLogs.AsNoTracking()
             .Where(a => a.MatchId == matchId && a.ActionType == "Penalty").OrderByDescending(a => a.CreatedAt).FirstOrDefaultAsync();
-        return MatchStateBuilder.Build(match, graphics, lastPenalty);
+        var dto = MatchStateBuilder.Build(match, graphics, lastPenalty);
+        // a series match carries "2nd ODI" and the series score for the scorebug
+        if (await Master.SeriesScore.StandingAsync(_db, match.Tournament) is { } st) {
+            var homeIsA = match.Tournament.SeriesTeamAId == match.HomeTeamId;
+            dto.Series = new SeriesInfoDto {
+                Name = match.Tournament.Name, ShortName = match.Tournament.ShortName, TotalMatches = match.Tournament.SeriesMatches ?? 0,
+                MatchLabel = match.SeriesMatchNumber is { } n ? Domain.Rules.SeriesRules.MatchLabel(n, match.MatchFormat) : "",
+                HomeWins = homeIsA ? st.TeamAWins : st.TeamBWins, AwayWins = homeIsA ? st.TeamBWins : st.TeamAWins, ScoreText = st.Text,
+            };
+        }
+        return dto;
     }
 }
 

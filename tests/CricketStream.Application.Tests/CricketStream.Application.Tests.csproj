@@ -13,6 +13,10 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="9.0.*" />
   </ItemGroup>
   <ItemGroup>
+    <!-- real CricketData.org responses (API key removed), so the feed parser is checked against the provider's actual format -->
+    <None Include="Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\CricketStream.Application\CricketStream.Application.csproj" />
     <ProjectReference Include="..\..\src\CricketStream.Infrastructure\CricketStream.Infrastructure.csproj" />
   </ItemGroup>

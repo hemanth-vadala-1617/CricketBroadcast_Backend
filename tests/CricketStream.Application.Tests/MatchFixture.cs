@@ -30,7 +30,7 @@ public sealed class MatchFixture : IDisposable
 {
     private ServiceProvider _root = null!;
     private IServiceScope _scope = null!;
-    private IServiceProvider Sp => _scope.ServiceProvider;
+    public IServiceProvider Sp => _scope.ServiceProvider;
 
     public FakeBroadcaster Broadcaster { get; } = new();
     public Guid MatchId { get; private set; }
@@ -45,6 +45,7 @@ public sealed class MatchFixture : IDisposable
     public IScoringService Scoring => Sp.GetRequiredService<IScoringService>();
     public IRevisionService Revisions => Sp.GetRequiredService<IRevisionService>();
     public IGraphicsService Graphics => Sp.GetRequiredService<IGraphicsService>();
+    public IManualScorecardService Manual => Sp.GetRequiredService<IManualScorecardService>();
     public IMasterDataService MasterData => Sp.GetRequiredService<IMasterDataService>();
     public CricketDbContext Db => Sp.GetRequiredService<CricketDbContext>();
 

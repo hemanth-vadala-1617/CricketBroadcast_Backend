@@ -100,6 +100,28 @@ public class TestMatchTests
     }
 
     [Fact]
+    public async Task Session_summary_splits_today_by_session()
+    {
+        using var f = await MatchFixture.CreateAsync(MatchFixture.TestRules());
+        var s1 = f.Last.TestClock!.Sessions;
+        Assert.Equal(3, s1.Count);
+        Assert.True(s1[0].IsCurrent && s1[0].Started);
+        Assert.False(s1[1].Started || s1[2].Started);
+
+        await Sixes(f, 6);                                                        // session 1: 36 in 1 over
+        f.Ok(await f.Matches.AdvanceSessionAsync(f.MatchId));
+        await f.NewBowler(f.AusXI[9]); await f.Dots(3);                           // session 2: 0 in 3 balls
+        var s = f.Last.TestClock!.Sessions;
+        Assert.Equal((36, 0, "1.0", 36m, false), (s[0].Runs, s[0].Wickets, s[0].Overs, s[0].RunRate, s[0].IsCurrent));
+        Assert.Equal((0, "0.3", true, true), (s[1].Runs, s[1].Overs, s[1].IsCurrent, s[1].Started));
+        Assert.False(s[2].Started);
+
+        f.Ok(await f.Matches.AdvanceSessionAsync(f.MatchId)); f.Ok(await f.Matches.AdvanceSessionAsync(f.MatchId));
+        Assert.All(f.Last.TestClock!.Sessions, x => Assert.Equal(0, x.Runs));     // a new day starts empty
+        Assert.True(f.Last.Graphics.ContainsKey("SessionSummary"));
+    }
+
+    [Fact]
     public async Task Overs_left_today_counts_only_balls_bowled_on_the_current_day()
     {
         using var f = await MatchFixture.CreateAsync(MatchFixture.TestRules());

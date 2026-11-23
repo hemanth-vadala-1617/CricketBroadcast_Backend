@@ -15,7 +15,7 @@ namespace CricketStream.Infrastructure.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "9.0.21");
+            modelBuilder.HasAnnotation("ProductVersion", "9.0.23");
 
             modelBuilder.Entity("CricketStream.Domain.Entities.AuditLog", b =>
                 {
@@ -501,6 +501,33 @@ namespace CricketStream.Infrastructure.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("current_session");
 
+                    b.Property<bool>("FeedEnabled")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("feed_enabled");
+
+                    b.Property<long?>("FeedLastSyncAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("feed_last_sync_at");
+
+                    b.Property<string>("FeedMatchId")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("feed_match_id");
+
+                    b.Property<string>("FeedPlayerMapJson")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("feed_player_map_json");
+
+                    b.Property<string>("FeedProvider")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("feed_provider");
+
+                    b.Property<string>("FeedStatus")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("feed_status");
+
                     b.Property<Guid>("HomeTeamId")
                         .HasColumnType("TEXT")
                         .HasColumnName("home_team_id");
@@ -540,6 +567,10 @@ namespace CricketStream.Infrastructure.Migrations
                     b.Property<long?>("ScheduledStart")
                         .HasColumnType("INTEGER")
                         .HasColumnName("scheduled_start");
+
+                    b.Property<int?>("SeriesMatchNumber")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("series_match_number");
 
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER")
@@ -1148,6 +1179,84 @@ namespace CricketStream.Infrastructure.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("CricketStream.Domain.Entities.ScoreAdjustment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Balls")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("balls");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DismissalText")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("dismissal_text");
+
+                    b.Property<int>("Extras")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("extras");
+
+                    b.Property<int>("Fours")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("fours");
+
+                    b.Property<Guid>("InningsId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("innings_id");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("Maidens")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("maidens");
+
+                    b.Property<bool>("ManualOut")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("manual_out");
+
+                    b.Property<long?>("OutAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("out_at");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("player_id");
+
+                    b.Property<int>("Runs")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("runs");
+
+                    b.Property<int>("Sixes")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("sixes");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Wickets")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("wickets");
+
+                    b.HasKey("Id")
+                        .HasName("pk_score_adjustments");
+
+                    b.HasIndex("InningsId", "Kind", "PlayerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_score_adjustments_innings_id_kind_player_id");
+
+                    b.ToTable("score_adjustments", (string)null);
+                });
+
             modelBuilder.Entity("CricketStream.Domain.Entities.Team", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1233,6 +1342,10 @@ namespace CricketStream.Infrastructure.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("format");
 
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("kind");
+
                     b.Property<string>("LogoUrl")
                         .HasColumnType("TEXT")
                         .HasColumnName("logo_url");
@@ -1251,6 +1364,18 @@ namespace CricketStream.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT")
                         .HasColumnName("season");
+
+                    b.Property<int?>("SeriesMatches")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("series_matches");
+
+                    b.Property<Guid?>("SeriesTeamAId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("series_team_a_id");
+
+                    b.Property<Guid?>("SeriesTeamBId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("series_team_b_id");
 
                     b.Property<string>("ShortName")
                         .IsRequired()
@@ -1912,6 +2037,18 @@ namespace CricketStream.Infrastructure.Migrations
                     b.Navigation("CurrentTeam");
                 });
 
+            modelBuilder.Entity("CricketStream.Domain.Entities.ScoreAdjustment", b =>
+                {
+                    b.HasOne("CricketStream.Domain.Entities.Innings", "Innings")
+                        .WithMany("Adjustments")
+                        .HasForeignKey("InningsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_score_adjustments_innings_innings_id");
+
+                    b.Navigation("Innings");
+                });
+
             modelBuilder.Entity("CricketStream.Domain.Entities.Tournament", b =>
                 {
                     b.HasOne("CricketStream.Domain.Entities.MatchRules", null)
@@ -2012,6 +2149,8 @@ namespace CricketStream.Infrastructure.Migrations
 
             modelBuilder.Entity("CricketStream.Domain.Entities.Innings", b =>
                 {
+                    b.Navigation("Adjustments");
+
                     b.Navigation("BatterStatuses");
 
                     b.Navigation("Overs");

@@ -37,4 +37,5 @@ public class Innings : BaseEntity {
     public Team BowlingTeam { get; set; } = null!;
     public ICollection<Over> Overs { get; set; } = new List<Over>();
     public ICollection<InningsBatterStatus> BatterStatuses { get; set; } = new List<InningsBatterStatus>();
+    public ICollection<ScoreAdjustment> Adjustments { get; set; } = new List<ScoreAdjustment>();
 }

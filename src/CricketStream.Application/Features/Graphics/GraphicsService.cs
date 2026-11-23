@@ -32,6 +32,15 @@ public class GraphicsService : IGraphicsService {
                  (o.TryGetProperty("imageUrl", out var i) && !string.IsNullOrWhiteSpace(i.GetString())));
             if (!hasContent) return Result<MatchStateDto>.Fail(Fail.Validation("A banner needs text or an image."));
         }
+        if (canonical == "Photo" && request.IsVisible) {
+            // a pop-up photo: an uploaded image (served from /uploads) or an http(s) address, and an optional short caption
+            var url = request.Payload is { ValueKind: System.Text.Json.JsonValueKind.Object } po && po.TryGetProperty("url", out var u) && u.ValueKind == System.Text.Json.JsonValueKind.String ? u.GetString() : null;
+            if (string.IsNullOrWhiteSpace(url)) return Result<MatchStateDto>.Fail(Fail.Validation("Upload or pick a photo to show."));
+            if (!url.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+                return Result<MatchStateDto>.Fail(Fail.Validation("The photo must be an uploaded image or an http(s) address."));
+            var caption = request.Payload!.Value.TryGetProperty("caption", out var cp) && cp.ValueKind == System.Text.Json.JsonValueKind.String ? cp.GetString() : null;
+            if (caption is { Length: > 100 }) return Result<MatchStateDto>.Fail(Fail.Validation("Keep the caption to 100 characters."));
+        }
         if (canonical == "TeamLineup" && request.IsVisible) {
             // the overlay needs to know WHICH team's playing XI to roll out: one of the two teams, or "both" side by side
             var raw = request.Payload is { ValueKind: System.Text.Json.JsonValueKind.Object } lp && lp.TryGetProperty("teamId", out var tid) ? tid.GetString() : null;

@@ -17,6 +17,9 @@ public static class DependencyInjection {
         services.AddScoped<IMasterDataService, MasterDataService>();
         services.AddScoped<IMatchService, MatchService>();
         services.AddScoped<IScoringService, ScoringService>();
+        services.AddScoped<IManualScorecardService, ManualScorecardService>();
+        services.AddScoped<CricketStream.Application.Features.Feed.IFeedService, CricketStream.Application.Features.Feed.FeedService>();
+        services.AddScoped<CricketStream.Application.Features.Feed.IFeedImportService, CricketStream.Application.Features.Feed.FeedImportService>();
         services.AddScoped<IRevisionService, RevisionService>();
         services.AddScoped<IGraphicsService, GraphicsService>();
         return services;

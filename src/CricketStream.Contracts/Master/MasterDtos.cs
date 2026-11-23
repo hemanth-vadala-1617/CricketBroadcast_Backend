@@ -24,6 +24,28 @@ public class TournamentDto {
     public string? Description { get; set; }
     public Guid? DefaultMatchRulesId { get; set; }
     public Guid? OverlayThemeId { get; set; }
+
+    /// <summary>"Tournament" (many teams) or "Series" (two teams, SeriesMatches matches).</summary>
+    public string Kind { get; set; } = "Tournament";
+    public int? SeriesMatches { get; set; }
+    public Guid? SeriesTeamAId { get; set; }
+    public Guid? SeriesTeamBId { get; set; }
+    /// <summary>Read only: the series score so far (null for a tournament). Ignored when saving.</summary>
+    public SeriesStandingDto? Standing { get; set; }
+}
+public class SeriesStandingDto {
+    public string TeamAShortName { get; set; } = string.Empty;
+    public string TeamBShortName { get; set; } = string.Empty;
+    public int TeamAWins { get; set; }
+    public int TeamBWins { get; set; }
+    public int Ties { get; set; }
+    public int Draws { get; set; }
+    public int NoResults { get; set; }
+    public int Played { get; set; }
+    public int Remaining { get; set; }
+    public bool Decided { get; set; }
+    /// <summary>"IND lead 2-1", "Series level 1-1", "AUS won the series 3-0", "3-match series".</summary>
+    public string Text { get; set; } = string.Empty;
 }
 public class MatchRulesDto {
     public Guid Id { get; set; }

@@ -41,7 +41,29 @@ public class MatchService : IMatchService {
         MatchFormat = m.MatchFormat.ToString(), Status = m.Status.ToString(), ScheduledStart = m.ScheduledStart,
         TossWinnerTeamId = m.TossWinnerTeamId, TossDecision = m.TossDecision?.ToString(), ResultText = m.ResultText,
         SquadSize = m.MatchPlayers.Count(p => p.IsPlayingXI),
+        SeriesMatchNumber = m.SeriesMatchNumber,
+        SeriesLabel = m.SeriesMatchNumber is { } n && m.Tournament.Kind == CompetitionKind.Series ? SeriesRules.MatchLabel(n, m.MatchFormat) : null,
     };
+
+    /// <summary>For a series: the match must be between its two teams, and gets a free match number (the next one unless one is asked for).
+    /// Returns the number to store (null outside a series).</summary>
+    private async Task<Result<int?>> SeriesNumberAsync(CreateMatchRequest r, Guid? matchId) {
+        var t = await _db.Tournaments.AsNoTracking().FirstAsync(x => x.Id == r.TournamentId);
+        if (t.Kind != CompetitionKind.Series || t.SeriesTeamAId is not { } a || t.SeriesTeamBId is not { } b) return Result<int?>.Ok(null);
+        var pair = new[] { a, b };
+        if (!pair.Contains(r.HomeTeamId) || !pair.Contains(r.AwayTeamId))
+            return Result<int?>.Fail(Fail.Validation($"{t.Name} is a series between two teams; a match in it must be between those two teams."));
+        var taken = await _db.Matches.Where(m => m.TournamentId == t.Id && m.Id != matchId && m.Status != MatchStatus.Cancelled && m.SeriesMatchNumber != null)
+            .Select(m => m.SeriesMatchNumber!.Value).ToListAsync();
+        var total = t.SeriesMatches ?? 0;
+        if (r.SeriesMatchNumber is { } want) {
+            if (want < 1 || want > total) return Result<int?>.Fail(Fail.Validation($"{t.Name} has {total} matches; pick a match number from 1 to {total}."));
+            if (taken.Contains(want)) return Result<int?>.Fail(Fail.Validation($"The {SeriesRules.MatchLabel(want, Enum.Parse<MatchFormat>(r.MatchFormat, true))} of this series already exists."));
+            return Result<int?>.Ok(want);
+        }
+        for (var n = 1; n <= total; n++) if (!taken.Contains(n)) return Result<int?>.Ok(n);
+        return Result<int?>.Fail(Fail.Validation($"All {total} matches of {t.Name} already exist. Make the series longer to add another."));
+    }
 
     // ---------------- queries ----------------
     public async Task<List<MatchResponse>> ListAsync(string? status, Guid? tournamentId, string? search) {
@@ -87,13 +109,18 @@ public class MatchService : IMatchService {
         var refs = await CheckRefsAsync(request);
         if (refs is not null) return Result<MatchResponse>.Fail(refs);
 
+        var series = await SeriesNumberAsync(request, null);
+        if (!series.Succeeded) return Result<MatchResponse>.Fail(series.Error!);
+
         var home = await _db.Teams.FindAsync(request.HomeTeamId);
         var away = await _db.Teams.FindAsync(request.AwayTeamId);
+        var format = Enum.Parse<MatchFormat>(request.MatchFormat, true);
+        var label = series.Value is { } num ? $", {SeriesRules.MatchLabel(num, format)}" : "";
         var match = new Match {
             TournamentId = request.TournamentId, HomeTeamId = request.HomeTeamId, AwayTeamId = request.AwayTeamId,
             VenueId = request.VenueId, MatchRulesId = request.MatchRulesId, OverlayThemeId = request.OverlayThemeId,
-            Title = string.IsNullOrWhiteSpace(request.Title) ? $"{home!.Name} vs {away!.Name}" : request.Title.Trim(),
-            MatchFormat = Enum.Parse<MatchFormat>(request.MatchFormat, true), ScheduledStart = request.ScheduledStart,
+            Title = string.IsNullOrWhiteSpace(request.Title) ? $"{home!.Name} vs {away!.Name}{label}" : request.Title.Trim(),
+            MatchFormat = format, ScheduledStart = request.ScheduledStart, SeriesMatchNumber = series.Value,
             Version = 1,
         };
         _db.Matches.Add(match);
@@ -109,6 +136,11 @@ public class MatchService : IMatchService {
         if (match.Status != MatchStatus.Scheduled) return Result<MatchResponse>.Fail(Fail.Unprocessable("Only a scheduled match can be edited."));
         var refs = await CheckRefsAsync(request);
         if (refs is not null) return Result<MatchResponse>.Fail(refs);
+        // keep its number unless another is asked for or it moved to another competition
+        if (request.SeriesMatchNumber is null && request.TournamentId == match.TournamentId) request.SeriesMatchNumber = match.SeriesMatchNumber;
+        var series = await SeriesNumberAsync(request, id);
+        if (!series.Succeeded) return Result<MatchResponse>.Fail(series.Error!);
+        match.SeriesMatchNumber = series.Value;
 
         if (match.HomeTeamId != request.HomeTeamId || match.AwayTeamId != request.AwayTeamId) {
             var old = await _db.MatchPlayers.Where(p => p.MatchId == id).ToListAsync();
