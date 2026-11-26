@@ -18,7 +18,12 @@ builder.Host.UseSerilog((context, configuration) => configuration.ReadFrom.Confi
 
 // FluentValidation owns validation; MVC's implicit [Required] on every non-nullable string would reject legitimate empty optional fields ("").
 builder.Services.AddControllers(o => o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
-builder.Services.AddSignalR();
+// A browser window that is covered by another (a full-screen console over the scoring window) has its timers slowed down, so it answers
+// pings late. Wait much longer before treating it as gone, otherwise it silently drops off and shows an old score.
+builder.Services.AddSignalR(o => {
+    o.KeepAliveInterval = TimeSpan.FromSeconds(15);
+    o.ClientTimeoutInterval = TimeSpan.FromMinutes(2);
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
