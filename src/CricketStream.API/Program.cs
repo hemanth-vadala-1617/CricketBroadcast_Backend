@@ -67,8 +67,10 @@ builder.Services.AddRateLimiter(o => {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "anon", _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+    // The OBS overlay re-reads the match state twice a second as a safety net (and every console window does too when its socket drops), all from
+    // one IP when the stream PC is also the scoring PC. 120 a minute throttled that to a stop, so allow plenty; it is still a cap against abuse.
     o.AddPolicy("public", ctx => RateLimitPartition.GetFixedWindowLimiter(
-        ctx.Connection.RemoteIpAddress?.ToString() ?? "anon", _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "anon", _ => new FixedWindowRateLimiterOptions { PermitLimit = 3000, Window = TimeSpan.FromMinutes(1) }));
 });
 
 builder.Services.AddHealthChecks().AddDbContextCheck<CricketDbContext>();

@@ -228,7 +228,55 @@ public class ManualScorecardTests
         Assert.False(bad.Succeeded);
         var s = f.Ok(await f.Graphics.SetAsync(f.MatchId, "Photo", new SetGraphicRequest { IsVisible = true, Payload = System.Text.Json.JsonDocument.Parse("{\"url\":\"/uploads/a.jpg\",\"caption\":\"Fans\"}").RootElement }));
         Assert.True(s.Graphics["Photo"].IsVisible);
+        var badSize = await f.Graphics.SetAsync(f.MatchId, "Photo", new SetGraphicRequest { IsVisible = true, Payload = System.Text.Json.JsonDocument.Parse("{\"url\":\"/uploads/a.jpg\",\"size\":\"huge\"}").RootElement });
+        Assert.False(badSize.Succeeded);
+        foreach (var size in new[] { "full", "large", "small" })
+        {
+            s = f.Ok(await f.Graphics.SetAsync(f.MatchId, "Photo", new SetGraphicRequest { IsVisible = true, Payload = System.Text.Json.JsonDocument.Parse("{\"url\":\"/uploads/a.jpg\",\"size\":\"" + size + "\"}").RootElement }));
+            Assert.Equal(size, s.Graphics["Photo"].Payload!.Value.GetProperty("size").GetString());
+        }
         s = f.Ok(await f.Graphics.SetAsync(f.MatchId, "Photo", new SetGraphicRequest { IsVisible = false }));
         Assert.False(s.Graphics["Photo"].IsVisible);
+    }
+
+    [Fact]
+    public async Task Career_milestone_needs_player_stat_count_and_target_and_goes_on_and_off_air()
+    {
+        using var f = await MatchFixture.CreateAsync();
+        Assert.False(f.Last.Graphics["CareerMilestone"].IsVisible);
+        Task<CricketStream.Application.Common.Result<CricketStream.Contracts.Matches.MatchStateDto>> Send(string json) =>
+            f.Graphics.SetAsync(f.MatchId, "CareerMilestone", new SetGraphicRequest { IsVisible = true, Payload = System.Text.Json.JsonDocument.Parse(json).RootElement });
+        Assert.False((await f.Graphics.SetAsync(f.MatchId, "CareerMilestone", new SetGraphicRequest { IsVisible = true })).Succeeded);
+        Assert.False((await Send("{\"stat\":\"Centuries\",\"current\":49,\"target\":50}")).Succeeded);                     // no name
+        Assert.False((await Send("{\"name\":\"V Kohli\",\"current\":49,\"target\":50}")).Succeeded);                       // nothing counted
+        Assert.False((await Send("{\"name\":\"V Kohli\",\"stat\":\"Centuries\",\"target\":50}")).Succeeded);               // no count
+        Assert.False((await Send("{\"name\":\"V Kohli\",\"stat\":\"Centuries\",\"current\":-1,\"target\":50}")).Succeeded);
+        Assert.False((await Send("{\"name\":\"V Kohli\",\"stat\":\"Centuries\",\"current\":49,\"target\":0}")).Succeeded);
+        var s = f.Ok(await Send("{\"name\":\"V Kohli\",\"stat\":\"Centuries\",\"current\":49,\"target\":50}"));
+        Assert.True(s.Graphics["CareerMilestone"].IsVisible);
+        Assert.Equal(49, s.Graphics["CareerMilestone"].Payload!.Value.GetProperty("current").GetInt32());
+        s = f.Ok(await f.Graphics.SetAsync(f.MatchId, "CareerMilestone", new SetGraphicRequest { IsVisible = false }));
+        Assert.False(s.Graphics["CareerMilestone"].IsVisible);
+    }
+
+    [Theory]
+    [InlineData("Disclaimer", 240)]
+    [InlineData("PitchReport", 160)]
+    [InlineData("Subscriber", 60)]
+    [InlineData("Alert", 60)]
+    public async Task Typed_text_graphics_need_words_within_their_limit_and_go_on_and_off_air(string key, int max)
+    {
+        using var f = await MatchFixture.CreateAsync();
+        Assert.False(f.Last.Graphics[key].IsVisible);
+        Assert.False((await f.Graphics.SetAsync(f.MatchId, key, new SetGraphicRequest { IsVisible = true })).Succeeded);
+        Assert.False((await f.Graphics.SetAsync(f.MatchId, key, new SetGraphicRequest { IsVisible = true, Payload = System.Text.Json.JsonDocument.Parse("{\"text\":\"   \"}").RootElement })).Succeeded);
+        var tooLong = System.Text.Json.JsonSerializer.Serialize(new { text = new string('x', max + 1) });
+        Assert.False((await f.Graphics.SetAsync(f.MatchId, key, new SetGraphicRequest { IsVisible = true, Payload = System.Text.Json.JsonDocument.Parse(tooLong).RootElement })).Succeeded);
+
+        var s = f.Ok(await f.Graphics.SetAsync(f.MatchId, key, new SetGraphicRequest { IsVisible = true, Payload = System.Text.Json.JsonDocument.Parse("{\"text\":\"Hello\"}").RootElement }));
+        Assert.True(s.Graphics[key].IsVisible);
+        Assert.Equal("Hello", s.Graphics[key].Payload!.Value.GetProperty("text").GetString());
+        s = f.Ok(await f.Graphics.SetAsync(f.MatchId, key, new SetGraphicRequest { IsVisible = false }));
+        Assert.False(s.Graphics[key].IsVisible);
     }
 }

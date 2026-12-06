@@ -32,6 +32,26 @@ public class GraphicsService : IGraphicsService {
                  (o.TryGetProperty("imageUrl", out var i) && !string.IsNullOrWhiteSpace(i.GetString())));
             if (!hasContent) return Result<MatchStateDto>.Fail(Fail.Validation("A banner needs text or an image."));
         }
+        // typed-text graphics: the overlay needs the words; keep them short enough to fit the picture
+        var textLimits = new Dictionary<string, (int Max, string What)> { ["Disclaimer"] = (240, "disclaimer"), ["PitchReport"] = (160, "pitch report"), ["Subscriber"] = (60, "subscriber name"), ["Alert"] = (60, "alert") };
+        if (textLimits.TryGetValue(canonical, out var limit) && request.IsVisible) {
+            var typed = request.Payload is { ValueKind: System.Text.Json.JsonValueKind.Object } tp && tp.TryGetProperty("text", out var tt) && tt.ValueKind == System.Text.Json.JsonValueKind.String ? tt.GetString() : null;
+            if (string.IsNullOrWhiteSpace(typed)) return Result<MatchStateDto>.Fail(Fail.Validation($"Type the {limit.What} to show."));
+            if (typed.Trim().Length > limit.Max) return Result<MatchStateDto>.Fail(Fail.Validation($"Keep the {limit.What} to {limit.Max} characters."));
+        }
+        if (canonical == "CareerMilestone" && request.IsVisible) {
+            // "49 centuries, 1 more to 50": who, what is being counted, the count so far and the milestone he is heading for
+            if (request.Payload is not { ValueKind: System.Text.Json.JsonValueKind.Object } cm) return Result<MatchStateDto>.Fail(Fail.Validation("Pick the player, what is counted, the count so far and the milestone."));
+            string? Str(string n) => cm.TryGetProperty(n, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString()?.Trim() : null;
+            int? Num(string n) => cm.TryGetProperty(n, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.Number && v.TryGetInt32(out var i) ? i : null;
+            var who = Str("name"); var stat = Str("stat"); var current = Num("current"); var target = Num("target");
+            if (string.IsNullOrEmpty(who)) return Result<MatchStateDto>.Fail(Fail.Validation("Type or pick the player's name."));
+            if (who.Length > 60) return Result<MatchStateDto>.Fail(Fail.Validation("Keep the name to 60 characters."));
+            if (string.IsNullOrEmpty(stat)) return Result<MatchStateDto>.Fail(Fail.Validation("Say what is counted (centuries, sixes, wickets...)."));
+            if (stat.Length > 30) return Result<MatchStateDto>.Fail(Fail.Validation("Keep what is counted to 30 characters."));
+            if (current is null or < 0 or > 100000) return Result<MatchStateDto>.Fail(Fail.Validation("The count so far must be a number from 0 to 100000."));
+            if (target is null or < 1 or > 100000) return Result<MatchStateDto>.Fail(Fail.Validation("The milestone must be a number from 1 to 100000."));
+        }
         if (canonical == "Photo" && request.IsVisible) {
             // a pop-up photo: an uploaded image (served from /uploads) or an http(s) address, and an optional short caption
             var url = request.Payload is { ValueKind: System.Text.Json.JsonValueKind.Object } po && po.TryGetProperty("url", out var u) && u.ValueKind == System.Text.Json.JsonValueKind.String ? u.GetString() : null;
@@ -40,6 +60,9 @@ public class GraphicsService : IGraphicsService {
                 return Result<MatchStateDto>.Fail(Fail.Validation("The photo must be an uploaded image or an http(s) address."));
             var caption = request.Payload!.Value.TryGetProperty("caption", out var cp) && cp.ValueKind == System.Text.Json.JsonValueKind.String ? cp.GetString() : null;
             if (caption is { Length: > 100 }) return Result<MatchStateDto>.Fail(Fail.Validation("Keep the caption to 100 characters."));
+            // how big: the whole picture, three quarters of it, or the small frame (nothing sent = small, as before)
+            var size = request.Payload!.Value.TryGetProperty("size", out var sz) && sz.ValueKind == System.Text.Json.JsonValueKind.String ? sz.GetString() : null;
+            if (size is not null && size is not ("full" or "large" or "small")) return Result<MatchStateDto>.Fail(Fail.Validation("Photo size must be full, large or small."));
         }
         if (canonical == "TeamLineup" && request.IsVisible) {
             // the overlay needs to know WHICH team's playing XI to roll out: one of the two teams, or "both" side by side

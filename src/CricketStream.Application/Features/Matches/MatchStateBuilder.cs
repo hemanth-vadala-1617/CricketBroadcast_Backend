@@ -14,12 +14,12 @@ namespace CricketStream.Application.Features.Matches;
 public static class MatchStateBuilder
 {
     public static readonly string[] GraphicKeys =
-        { "Scorebug", "BatterCards", "BowlerCard", "Timeline", "WinProbability", "FullScorecard", "Banner", "TeamLineup", "Photo", "SessionSummary" };
+        { "Scorebug", "BatterCards", "BowlerCard", "Timeline", "WinProbability", "FullScorecard", "Banner", "TeamLineup", "Photo", "SessionSummary", "Disclaimer", "PitchReport", "Subscriber", "Alert", "CareerMilestone" };
 
     private static readonly Dictionary<string, bool> GraphicDefaults = new()
     {
         ["Scorebug"] = true, ["BatterCards"] = true, ["BowlerCard"] = true, ["Timeline"] = true,
-        ["WinProbability"] = false, ["FullScorecard"] = false, ["Banner"] = false, ["TeamLineup"] = false, ["Photo"] = false, ["SessionSummary"] = false,
+        ["WinProbability"] = false, ["FullScorecard"] = false, ["Banner"] = false, ["TeamLineup"] = false, ["Photo"] = false, ["SessionSummary"] = false, ["Disclaimer"] = false, ["PitchReport"] = false, ["Subscriber"] = false, ["Alert"] = false, ["CareerMilestone"] = false,
     };
 
     // ---------- per-innings working data ----------
