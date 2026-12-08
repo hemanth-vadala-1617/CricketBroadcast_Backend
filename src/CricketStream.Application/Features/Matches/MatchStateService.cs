@@ -30,6 +30,10 @@ public class MatchStateService : IMatchStateService {
         var lastPenalty = await _db.AuditLogs.AsNoTracking()
             .Where(a => a.MatchId == matchId && a.ActionType == "Penalty").OrderByDescending(a => a.CreatedAt).FirstOrDefaultAsync();
         var dto = MatchStateBuilder.Build(match, graphics, lastPenalty);
+        // the channel's own logo and watermark text, when set, replace the theme's
+        var branding = await _db.ChannelBrandings.AsNoTracking().FirstOrDefaultAsync();
+        if (branding?.LogoUrl is { } channelLogo) dto.Theme.WatermarkUrl = channelLogo;
+        if (branding?.ChannelName is { } channelName) dto.Theme.WatermarkText = channelName;
         // a series match carries "2nd ODI" and the series score for the scorebug
         if (await Master.SeriesScore.StandingAsync(_db, match.Tournament) is { } st) {
             var homeIsA = match.Tournament.SeriesTeamAId == match.HomeTeamId;

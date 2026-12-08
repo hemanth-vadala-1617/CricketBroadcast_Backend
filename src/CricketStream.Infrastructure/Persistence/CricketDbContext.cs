@@ -28,6 +28,7 @@ public class CricketDbContext : IdentityDbContext<IdentityUser>, ICricketDbConte
     public DbSet<Dismissal> Dismissals => Set<Dismissal>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<OverlayGraphicState> OverlayGraphicStates => Set<OverlayGraphicState>();
+    public DbSet<ChannelBranding> ChannelBrandings => Set<ChannelBranding>();
 
     public CricketDbContext(DbContextOptions<CricketDbContext> options) : base(options) { }
 

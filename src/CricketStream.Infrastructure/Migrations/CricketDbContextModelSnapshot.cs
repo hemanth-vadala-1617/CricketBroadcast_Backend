@@ -228,6 +228,31 @@ namespace CricketStream.Infrastructure.Migrations
                     b.ToTable("balls", (string)null);
                 });
 
+            modelBuilder.Entity("CricketStream.Domain.Entities.ChannelBranding", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ChannelName")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("channel_name");
+
+                    b.Property<string>("LogoUrl")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("logo_url");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_channel_brandings");
+
+                    b.ToTable("channel_brandings", (string)null);
+                });
+
             modelBuilder.Entity("CricketStream.Domain.Entities.Dismissal", b =>
                 {
                     b.Property<Guid>("Id")
