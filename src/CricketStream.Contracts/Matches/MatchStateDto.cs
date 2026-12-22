@@ -48,6 +48,7 @@ public class MatchStateDto {
     /// <summary>The most recent penalty award (runs added without a ball). The overlay shows a burst for each new one.</summary>
     public LastPenaltyDto? LastPenalty { get; set; }
     public List<OverTimelineDto> Timeline { get; set; } = new();
+    public List<InningsOversDto> OverComparison { get; set; } = new();
 
     public TestClockDto? TestClock { get; set; }
     public WinProbabilityDto WinProbability { get; set; } = new();
@@ -96,6 +97,8 @@ public class InningsStateDto {
     public string? LeadText { get; set; }      // "BAN lead by 157 runs" / "need 24 runs from 18 balls"
     public int? LeadRuns { get; set; }          // positive = batting side leads (Test)
     public PartnershipDto Partnership { get; set; } = new();
+    /// <summary>Balls of this innings that have a shot or pitch position entered.</summary>
+    public List<ShotDto> Shots { get; set; } = new();
     public bool FreeHit { get; set; }
     public bool Powerplay { get; set; }
     public PowerSurgeDto? PowerSurge { get; set; }   // null when the rules have no Power Surge
@@ -112,7 +115,29 @@ public class InningsStateDto {
     public BowlerDto? Bowler { get; set; }
 }
 
-public class PartnershipDto { public int Runs { get; set; } public int Balls { get; set; } }
+public class PartnershipDto {
+    public int Runs { get; set; } public int Balls { get; set; }
+    /// <summary>The two batters now together and what each has scored in THIS partnership.</summary>
+    public List<PartnerShareDto> Batters { get; set; } = new();
+}
+public class PartnerShareDto { public Guid PlayerId { get; set; } public string Name { get; set; } = string.Empty; public string ShortName { get; set; } = string.Empty; public int Runs { get; set; } public int Balls { get; set; } }
+
+/// <summary>One ball with a shot and/or pitch position entered, for the wagon wheel and the pitch map.</summary>
+public class ShotDto {
+    public Guid BallId { get; set; }
+    public Guid BatterId { get; set; } public string BatterName { get; set; } = string.Empty;
+    public Guid BowlerId { get; set; } public string BowlerName { get; set; } = string.Empty;
+    public int Runs { get; set; }
+    public string Kind { get; set; } = string.Empty;   // Dot, Runs, Four, Six, Wicket
+    public int? ShotX { get; set; } public int? ShotY { get; set; }
+    public int? PitchX { get; set; } public int? PitchY { get; set; }
+}
+/// <summary>Runs and wickets in each over of one innings, for the over-by-over comparison.</summary>
+public class InningsOversDto {
+    public int InningsNumber { get; set; } public string TeamShortName { get; set; } = string.Empty; public string Color { get; set; } = string.Empty;
+    public List<OverPointDto> Overs { get; set; } = new();
+}
+public class OverPointDto { public int Over { get; set; } public int Runs { get; set; } public int Wickets { get; set; } }
 
 public class PowerSurgeDto {
     public bool Active { get; set; }           // the surge overs are being bowled now
@@ -236,6 +261,7 @@ public class LastBallDto {
     public string Kind { get; set; } = string.Empty;  // Dot, Runs, Four, Six, Wicket, Wide, NoBall, Bye, LegBye
     public int Runs { get; set; }
     public int? SixDistance { get; set; }            // metres the six travelled, when the scorer has entered it
+    public int? ShotX { get; set; } public int? ShotY { get; set; } public int? PitchX { get; set; } public int? PitchY { get; set; }   // placement entered for this ball
     public int SixStreak { get; set; }
     public string? DuckType { get; set; }            // when the batter dismissed on this ball has no runs: Duck, Golden (out to the first ball he faced) or Diamond (out without facing a ball)
     public string? DuckName { get; set; }            // that batter's name

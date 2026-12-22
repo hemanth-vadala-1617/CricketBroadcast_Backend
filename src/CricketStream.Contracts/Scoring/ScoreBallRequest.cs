@@ -20,6 +20,8 @@ public class ScoreBallRequest {
 }
 public class PowerSurgeRequest { public bool Start { get; set; } = true; }   // false cancels a surge that has not had a ball bowled yet
 public class SixDistanceRequest { public int? Meters { get; set; } }   // null clears it
+/// <summary>Where the last ball's shot went and where it pitched. A pair left out is cleared. Each value is -100..100 (the pitch length 0..100).</summary>
+public class PlacementRequest { public int? ShotX { get; set; } public int? ShotY { get; set; } public int? PitchX { get; set; } public int? PitchY { get; set; } }
 public class NewBatterRequest { public Guid PlayerId { get; set; } }
 public class NewBowlerRequest { public Guid PlayerId { get; set; } public bool ReplaceMidOver { get; set; } }
 public class RetireRequest { public Guid PlayerId { get; set; } public Guid? NewBatterId { get; set; } public string? Reason { get; set; } }

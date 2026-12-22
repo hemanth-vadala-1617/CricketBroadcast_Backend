@@ -52,6 +52,8 @@ public class GraphicsService : IGraphicsService {
             if (current is null or < 0 or > 100000) return Result<MatchStateDto>.Fail(Fail.Validation("The count so far must be a number from 0 to 100000."));
             if (target is null or < 1 or > 100000) return Result<MatchStateDto>.Fail(Fail.Validation("The milestone must be a number from 1 to 100000."));
         }
+        if (request.IsVisible && AudienceGraphics.Check(canonical, request.Payload) is { } audienceError)
+            return Result<MatchStateDto>.Fail(Fail.Validation(audienceError));
         if (canonical == "Photo" && request.IsVisible) {
             // a pop-up photo: an uploaded image (served from /uploads) or an http(s) address, and an optional short caption
             var url = request.Payload is { ValueKind: System.Text.Json.JsonValueKind.Object } po && po.TryGetProperty("url", out var u) && u.ValueKind == System.Text.Json.JsonValueKind.String ? u.GetString() : null;

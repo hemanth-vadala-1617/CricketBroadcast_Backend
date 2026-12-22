@@ -120,6 +120,21 @@ public class ScoringService : IScoringService {
         return await _committer.CommitAsync(load.Value!.Match);
     }
 
+    /// <summary>Records where the last ball's shot went and where it pitched (wagon wheel / pitch map). Any ball, not only boundaries.</summary>
+    public async Task<Result<MatchStateDto>> SetPlacementAsync(Guid matchId, PlacementRequest request) {
+        static bool Bad(int? v, int min, int max) => v is { } x && (x < min || x > max);
+        if (Bad(request.ShotX, -100, 100) || Bad(request.ShotY, -100, 100) || Bad(request.PitchX, -100, 100) || Bad(request.PitchY, 0, 100))
+            return Result<MatchStateDto>.Fail(Fail.Validation("Positions must be between -100 and 100 (pitch length 0 to 100)."));
+        if ((request.ShotX is null) != (request.ShotY is null) || (request.PitchX is null) != (request.PitchY is null))
+            return Result<MatchStateDto>.Fail(Fail.Validation("A position needs both its values."));
+        var load = await InningsWork.LoadAsync(_db, matchId);
+        if (!load.Succeeded) return Result<MatchStateDto>.Fail(load.Error!);
+        var last = load.Value!.Live.OrderBy(b => b.Sequence).LastOrDefault();
+        if (last is null) return Result<MatchStateDto>.Fail(Fail.Unprocessable("No ball has been bowled yet."));
+        last.ShotX = request.ShotX; last.ShotY = request.ShotY; last.PitchX = request.PitchX; last.PitchY = request.PitchY;
+        return await _committer.CommitAsync(load.Value!.Match);
+    }
+
     public async Task<Result<MatchStateDto>> RetireAsync(Guid matchId, RetireRequest request, string userId) {
         var load = await InningsWork.LoadAsync(_db, matchId);
         if (!load.Succeeded) return Result<MatchStateDto>.Fail(load.Error!);

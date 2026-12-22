@@ -14,12 +14,12 @@ namespace CricketStream.Application.Features.Matches;
 public static class MatchStateBuilder
 {
     public static readonly string[] GraphicKeys =
-        { "Scorebug", "BatterCards", "BowlerCard", "Timeline", "WinProbability", "FullScorecard", "Banner", "TeamLineup", "Photo", "SessionSummary", "Disclaimer", "PitchReport", "Subscriber", "Alert", "CareerMilestone" };
+        { "Scorebug", "BatterCards", "BowlerCard", "Timeline", "WinProbability", "FullScorecard", "Banner", "TeamLineup", "Photo", "SessionSummary", "Disclaimer", "PitchReport", "Subscriber", "Alert", "CareerMilestone", "SuperChat", "Poll", "ChatShoutout", "Sponsors", "SocialHandles", "Partnership", "OverComparison", "WagonWheel", "PitchMap" };
 
     private static readonly Dictionary<string, bool> GraphicDefaults = new()
     {
         ["Scorebug"] = true, ["BatterCards"] = true, ["BowlerCard"] = true, ["Timeline"] = true,
-        ["WinProbability"] = false, ["FullScorecard"] = false, ["Banner"] = false, ["TeamLineup"] = false, ["Photo"] = false, ["SessionSummary"] = false, ["Disclaimer"] = false, ["PitchReport"] = false, ["Subscriber"] = false, ["Alert"] = false, ["CareerMilestone"] = false,
+        ["WinProbability"] = false, ["FullScorecard"] = false, ["Banner"] = false, ["TeamLineup"] = false, ["Photo"] = false, ["SessionSummary"] = false, ["Disclaimer"] = false, ["PitchReport"] = false, ["Subscriber"] = false, ["Alert"] = false, ["CareerMilestone"] = false, ["SuperChat"] = false, ["Poll"] = false, ["ChatShoutout"] = false, ["Sponsors"] = false, ["SocialHandles"] = false, ["Partnership"] = false, ["OverComparison"] = false, ["WagonWheel"] = false, ["PitchMap"] = false,
     };
 
     // ---------- per-innings working data ----------
@@ -37,6 +37,7 @@ public static class MatchStateBuilder
         public List<Guid> BowlOrder = new();
         public List<FallOfWicketDto> Fow = new();
         public int PartnerRuns, PartnerBalls;
+        public Dictionary<Guid, int> PartnerBatRuns = new(), PartnerBatBalls = new();   // each batter's share of the current partnership
         public HashSet<Guid> Dismissed = new();
         public HashSet<Guid> Retired = new();      // retired hurt in this innings (may be back at the crease now)
         public HashSet<Guid> Absent = new();       // absent hurt: cannot bat in this innings
@@ -279,6 +280,8 @@ public static class MatchStateBuilder
 
             c.PartnerRuns += b.RunsBat + b.RunsExtra;
             if (b.IsLegal) c.PartnerBalls++;
+            c.PartnerBatRuns[b.StrikerId] = c.PartnerBatRuns.GetValueOrDefault(b.StrikerId) + b.RunsBat;
+            if (b.ExtrasType != ExtrasType.Wide) c.PartnerBatBalls[b.StrikerId] = c.PartnerBatBalls.GetValueOrDefault(b.StrikerId) + 1;
 
             if (b.IsWicket && b.Dismissal is { } d)
             {
@@ -295,7 +298,7 @@ public static class MatchStateBuilder
                     Overs = CricketRules.FormatOvers(c.LegalBalls, rules.BallsPerOver),
                     BatterName = name(d.DismissedPlayerId),
                 });
-                c.PartnerRuns = 0; c.PartnerBalls = 0;
+                c.PartnerRuns = 0; c.PartnerBalls = 0; c.PartnerBatRuns.Clear(); c.PartnerBatBalls.Clear();
             }
         }
 
@@ -478,7 +481,17 @@ public static class MatchStateBuilder
                 Runs = c.Runs, Wickets = c.Wickets, Overs = CricketRules.FormatOvers(c.LegalBalls, bpo),
                 LegalBalls = c.LegalBalls, CurrentRunRate = CricketRules.RunRate(c.Runs, c.LegalBalls, bpo),
                 Extras = c.Extras, Target = latest.Target, FreeHit = inProgress && latest.FreeHitPending && rules.FreeHitEnabled,
-                Partnership = new PartnershipDto { Runs = c.PartnerRuns, Balls = c.PartnerBalls },
+                Partnership = new PartnershipDto {
+                    Runs = c.PartnerRuns, Balls = c.PartnerBalls,
+                    Batters = new[] { latest.CurrentStrikerId, latest.CurrentNonStrikerId }.Where(x => x.HasValue).Select(x => x!.Value).Select(id => new PartnerShareDto {
+                        PlayerId = id, Name = Name(id), ShortName = Short(id), Runs = c.PartnerBatRuns.GetValueOrDefault(id), Balls = c.PartnerBatBalls.GetValueOrDefault(id),
+                    }).ToList(),
+                },
+                Shots = c.Balls.Where(b => b.ShotX is not null || b.PitchX is not null).Select(b => new ShotDto {
+                    BallId = b.Id, BatterId = b.StrikerId, BatterName = Name(b.StrikerId), BowlerId = b.BowlerId, BowlerName = Name(b.BowlerId),
+                    Runs = b.RunsBat, Kind = b.IsWicket ? "Wicket" : b.IsSix ? "Six" : b.IsFour ? "Four" : b.RunsBat > 0 ? "Runs" : "Dot",
+                    ShotX = b.ShotX, ShotY = b.ShotY, PitchX = b.PitchX, PitchY = b.PitchY,
+                }).ToList(),
                 Powerplay = inProgress && !rules.IsTest && CricketRules.IsPowerplay(completedOvers, rules),
                 NewBallDue = inProgress && rules.NewBallAfterOvers > 0 && completedOvers == rules.NewBallAfterOvers,
                 PowerSurge = !rules.IsTest && !latest.IsSuperOver ? PowerSurgeState(latest, rules, c.LegalBalls, inProgress) : null,
@@ -559,7 +572,7 @@ public static class MatchStateBuilder
                 string? duckType = null;
                 if (last.IsWicket && last.Dismissal is { } dd && c.Bat.GetValueOrDefault(dd.DismissedPlayerId) is { Runs: 0 } duckAcc)
                     duckType = duckAcc.Balls == 0 ? "Diamond" : duckAcc.Balls == 1 ? "Golden" : "Duck";
-                dto.LastBall = new LastBallDto { BallId = last.Id, Label = label, Kind = kind, Runs = last.RunsBat + last.RunsExtra, SixStreak = SixStreak(c.Balls), FourStreak = FourStreak(c.Balls), DuckType = duckType, DuckName = duckType is null ? null : Name(last.Dismissal!.DismissedPlayerId), WicketStreak = WicketStreak(c.Balls), SixDistance = last.IsSix ? last.SixDistance : null };
+                dto.LastBall = new LastBallDto { BallId = last.Id, Label = label, Kind = kind, Runs = last.RunsBat + last.RunsExtra, SixStreak = SixStreak(c.Balls), FourStreak = FourStreak(c.Balls), DuckType = duckType, ShotX = last.ShotX, ShotY = last.ShotY, PitchX = last.PitchX, PitchY = last.PitchY, DuckName = duckType is null ? null : Name(last.Dismissal!.DismissedPlayerId), WicketStreak = WicketStreak(c.Balls), SixDistance = last.IsSix ? last.SixDistance : null };
 
                 // ---- the batter who has just been dismissed, for the "OUT" card ----
                 if (last.IsWicket && last.Dismissal is { } od && od.DismissalType != DismissalType.RetiredHurt)
@@ -636,6 +649,17 @@ public static class MatchStateBuilder
                     Balls = live.Select(b => { var (l, k) = Chip(b, rules); return new BallChipDto { Label = l, Kind = k }; }).ToList(),
                 });
             }
+        }
+
+        // ---- over by over, every innings (a super over is left out) ----
+        var palette = new[] { m.HomeTeam.PrimaryColor, m.AwayTeam.PrimaryColor };
+        foreach (var i in innings.Where(i => !i.IsSuperOver))
+        {
+            var offset = Math.Max(0, ManualAdjust.TeamBalls(i.Adjustments)) / bpo;
+            var team = i.BattingTeamId == m.HomeTeamId ? m.HomeTeam : m.AwayTeam;
+            var pts = i.Overs.Select(o => (o.OverNumber, Live: o.Balls.Where(b => !b.IsVoided).ToList())).Where(x => x.Live.Count > 0).OrderBy(x => x.OverNumber)
+                .Select(x => new OverPointDto { Over = x.OverNumber + offset, Runs = x.Live.Sum(b => b.RunsBat + b.RunsExtra), Wickets = x.Live.Count(b => b.IsWicket) }).ToList();
+            dto.OverComparison.Add(new InningsOversDto { InningsNumber = i.InningsNumber, TeamShortName = team.ShortName, Color = team.PrimaryColor ?? "", Overs = pts });
         }
 
         // ---- Test clock ----

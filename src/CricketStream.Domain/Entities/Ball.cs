@@ -22,6 +22,11 @@ public class Ball : BaseEntity {
     public bool IsFour { get; set; }
     public bool IsSix { get; set; }
     public int? SixDistance { get; set; }        // metres, entered by the scorer after a six for the "six meter" graphic
+    // where the shot went (wagon wheel) and where the ball pitched (pitch map), entered by the scorer after the ball; -100..100, 0,0 = the middle
+    public int? ShotX { get; set; }              // across the ground, -100 (left of the picture) .. 100
+    public int? ShotY { get; set; }              // up the ground, 100 = towards the bowler's end, -100 = behind the batter
+    public int? PitchX { get; set; }             // line on the pitch, -100 .. 100
+    public int? PitchY { get; set; }             // length: 0 = at the batter's feet (yorker) .. 100 = at the bowler's end (full toss is 0)
     public bool IsLegal { get; set; }
     public bool IsFreeHit { get; set; }
     public bool IsWicket { get; set; }

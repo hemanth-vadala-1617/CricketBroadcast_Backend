@@ -9,6 +9,7 @@ public interface IScoringService {
     Task<Result<MatchStateDto>> SwapStrikeAsync(Guid matchId);
     Task<Result<MatchStateDto>> PowerSurgeAsync(Guid matchId, PowerSurgeRequest request);
     Task<Result<MatchStateDto>> SetSixDistanceAsync(Guid matchId, SixDistanceRequest request);
+    Task<Result<MatchStateDto>> SetPlacementAsync(Guid matchId, PlacementRequest request);
     Task<Result<MatchStateDto>> RetireAsync(Guid matchId, RetireRequest request, string userId);
     Task<Result<MatchStateDto>> PenaltyAsync(Guid matchId, PenaltyRequest request, string userId);
     Task<Result<MatchStateDto>> AbsentHurtAsync(Guid matchId, AbsentHurtRequest request, string userId);

@@ -149,6 +149,14 @@ namespace CricketStream.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("over_id");
 
+                    b.Property<int?>("PitchX")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("pitch_x");
+
+                    b.Property<int?>("PitchY")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("pitch_y");
+
                     b.Property<int>("RunsBat")
                         .HasColumnType("INTEGER")
                         .HasColumnName("runs_bat");
@@ -181,6 +189,14 @@ namespace CricketStream.Infrastructure.Migrations
                     b.Property<int>("ShortRuns")
                         .HasColumnType("INTEGER")
                         .HasColumnName("short_runs");
+
+                    b.Property<int?>("ShotX")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("shot_x");
+
+                    b.Property<int?>("ShotY")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("shot_y");
 
                     b.Property<int?>("SixDistance")
                         .HasColumnType("INTEGER")

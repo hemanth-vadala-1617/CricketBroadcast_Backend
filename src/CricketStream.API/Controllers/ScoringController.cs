@@ -34,6 +34,9 @@ public class ScoringController : ApiControllerBase {
     [HttpPost("match/{matchId:guid}/six-distance")]
     public async Task<IActionResult> SixDistance(Guid matchId, SixDistanceRequest request) => From(await _scoring.SetSixDistanceAsync(matchId, request));
 
+    [HttpPost("match/{matchId:guid}/placement")]
+    public async Task<IActionResult> Placement(Guid matchId, PlacementRequest request) => From(await _scoring.SetPlacementAsync(matchId, request));
+
     [HttpPost("match/{matchId:guid}/swap-strike")]
     public async Task<IActionResult> SwapStrike(Guid matchId) => From(await _scoring.SwapStrikeAsync(matchId));
 
