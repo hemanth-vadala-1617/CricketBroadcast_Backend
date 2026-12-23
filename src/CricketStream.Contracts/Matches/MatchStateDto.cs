@@ -49,6 +49,8 @@ public class MatchStateDto {
     public LastPenaltyDto? LastPenalty { get; set; }
     public List<OverTimelineDto> Timeline { get; set; } = new();
     public List<InningsOversDto> OverComparison { get; set; } = new();
+    /// <summary>An automatic win estimate for the side chasing in a limited-overs match; Available is false otherwise.</summary>
+    public WinEstimateDto WinEstimate { get; set; } = new();
 
     public TestClockDto? TestClock { get; set; }
     public WinProbabilityDto WinProbability { get; set; } = new();
@@ -99,6 +101,8 @@ public class InningsStateDto {
     public PartnershipDto Partnership { get; set; } = new();
     /// <summary>Balls of this innings that have a shot or pitch position entered.</summary>
     public List<ShotDto> Shots { get; set; } = new();
+    /// <summary>What each batter has done against each bowler in this innings, for the head-to-head card.</summary>
+    public List<MatchupDto> Matchups { get; set; } = new();
     public bool FreeHit { get; set; }
     public bool Powerplay { get; set; }
     public PowerSurgeDto? PowerSurge { get; set; }   // null when the rules have no Power Surge
@@ -131,6 +135,25 @@ public class ShotDto {
     public string Kind { get; set; } = string.Empty;   // Dot, Runs, Four, Six, Wicket
     public int? ShotX { get; set; } public int? ShotY { get; set; }
     public int? PitchX { get; set; } public int? PitchY { get; set; }
+}
+/// <summary>One batter against one bowler in one innings.</summary>
+public class MatchupDto {
+    public Guid BatterId { get; set; } public string BatterName { get; set; } = string.Empty; public string BatterShortName { get; set; } = string.Empty;
+    public Guid BowlerId { get; set; } public string BowlerName { get; set; } = string.Empty; public string BowlerShortName { get; set; } = string.Empty;
+    public int Runs { get; set; } public int Balls { get; set; } public int Dots { get; set; } public int Fours { get; set; } public int Sixes { get; set; }
+    /// <summary>Times this bowler got this batter out.</summary>
+    public int Outs { get; set; }
+    /// <summary>The balls, oldest first (the last twelve).</summary>
+    public List<BallChipDto> Chips { get; set; } = new();
+}
+/// <summary>The chasing side's chance of winning, worked out from the runs needed, balls left and wickets in hand.</summary>
+public class WinEstimateDto {
+    public bool Available { get; set; }
+    public string BattingShortName { get; set; } = string.Empty; public string BowlingShortName { get; set; } = string.Empty;
+    /// <summary>Batting (chasing) side's chance, 0..100.</summary>
+    public int BattingPercent { get; set; }
+    /// <summary>The batting side's chance at the start and after each over, so the card can draw how it moved.</summary>
+    public List<int> History { get; set; } = new();
 }
 /// <summary>Runs and wickets in each over of one innings, for the over-by-over comparison.</summary>
 public class InningsOversDto {

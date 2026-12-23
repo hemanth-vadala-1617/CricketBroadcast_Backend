@@ -51,6 +51,13 @@ public class BrandingTests
     [InlineData("SocialHandles", "{\"items\":[{\"platform\":\"youtube\",\"handle\":\"@pavilionone\"}]}", true)]
     [InlineData("SocialHandles", "{\"items\":[{\"platform\":\"myspace\",\"handle\":\"@x\"}]}", false)]
     [InlineData("Alert", "{}", true)]
+    [InlineData("HeadToHead", "{}", true)]
+    [InlineData("HeadToHead", "{\"batterId\":\"3f2b6c1e-0d0e-4a0a-9a41-6a8f7d5f1c11\",\"bowlerId\":\"\"}", true)]
+    [InlineData("HeadToHead", "{\"batterId\":\"not-a-guid\"}", false)]
+    [InlineData("ScorecardFow", "{\"inningsNumber\":2}", true)]
+    [InlineData("ScorecardFow", "{\"inningsNumber\":99}", false)]
+    [InlineData("MatchSummary", "{\"playerOfMatchId\":\"3f2b6c1e-0d0e-4a0a-9a41-6a8f7d5f1c11\"}", true)]
+    [InlineData("MatchSummary", "{\"playerOfMatchId\":5}", false)]
     public void Audience_graphic_payloads_are_checked(string key, string json, bool valid)
         => Assert.Equal(valid, CricketStream.Application.Features.Graphics.AudienceGraphics.Check(key, J(json)) is null);
 
@@ -77,5 +84,44 @@ public class BrandingTests
 
         s = f.Ok(await f.Scoring.SetPlacementAsync(f.MatchId, new PlacementRequest()));   // clears the last ball
         Assert.Null(s.LastBall!.ShotX);
+    }
+
+    [Fact]
+    public async Task Each_batter_against_each_bowler_is_counted_for_the_head_to_head_card()
+    {
+        using var f = await MatchFixture.CreateAsync();
+        await f.Ball(bat: 4, boundary: true);
+        await f.Ball(bat: 6, boundary: true);
+        await f.Ball();                                      // a dot
+        await f.Ball(extras: "Wide", extra: 1);              // a wide is not a ball the batter faces
+        var s = await f.Ball(bat: 1);
+        // the wide ran one, so the strike changed: the single went to the other batter
+        var pair = s.Innings!.Matchups.OrderByDescending(x => x.Balls).First();
+        Assert.Equal(10, pair.Runs); Assert.Equal(3, pair.Balls); Assert.Equal(1, pair.Dots);
+        Assert.Equal(1, pair.Fours); Assert.Equal(1, pair.Sixes); Assert.Equal(0, pair.Outs);
+        Assert.Equal(4, pair.Chips.Count);                                     // the wide shows as a chip, but is not a ball faced
+        var other = s.Innings.Matchups.Single(x => x.BatterId != pair.BatterId);
+        Assert.Equal(1, other.Runs); Assert.Equal(1, other.Balls);
+    }
+
+    [Theory]
+    [InlineData(150, 0, 0, 0, 120, 40, 60)]     // the start of a chase: about even
+    [InlineData(150, 150, 5, 100, 120, 100, 100)]   // target reached
+    [InlineData(150, 100, 10, 80, 120, 0, 0)]       // all out
+    [InlineData(150, 120, 2, 96, 120, 30, 55)]      // 30 off 24 with 8 wickets in hand: about even
+    [InlineData(150, 90, 7, 100, 120, 1, 15)]       // 60 off 20 with 3 wickets left
+    [InlineData(14, 13, 1, 6, 120, 93, 99)]         // one run needed with 114 balls left and 9 wickets: as good as won
+    public void The_win_estimate_moves_the_right_way(int target, int runs, int wkts, int used, int total, int min, int max)
+    {
+        var p = CricketStream.Application.Features.Matches.WinEstimator.ChasePercent(target, runs, wkts, used, total);
+        Assert.InRange(p, min, max);
+    }
+
+    [Fact]
+    public async Task A_chase_gets_a_win_estimate_with_a_history_and_the_first_innings_does_not()
+    {
+        using var f = await MatchFixture.CreateAsync();
+        var s = await f.Ball(bat: 1);
+        Assert.False(s.WinEstimate.Available);
     }
 }

@@ -7,8 +7,29 @@ public static class AudienceGraphics
 {
     public static readonly string[] Platforms = { "youtube", "instagram", "facebook", "x", "whatsapp", "telegram" };
 
+    /// <summary>The optional picks of the data cards: a batter and bowler (head to head), an innings (scorecard), the player of the match (summary).
+    /// No payload means "work it out from the match".</summary>
+    private static string? CheckPick(string key, JsonElement? payload)
+    {
+        if (payload is not { ValueKind: JsonValueKind.Object } p) return null;
+        string? Pick(string n)
+        {
+            if (!p.TryGetProperty(n, out var v) || v.ValueKind is JsonValueKind.Null) return null;
+            return v.ValueKind == JsonValueKind.String && (v.GetString() is "" || Guid.TryParse(v.GetString(), out _)) ? null : $"{n} must be a player id.";
+        }
+        switch (key)
+        {
+            case "HeadToHead": return Pick("batterId") ?? Pick("bowlerId");
+            case "MatchSummary": return Pick("playerOfMatchId");
+            default:
+                if (p.TryGetProperty("inningsNumber", out var n) && n.ValueKind != JsonValueKind.Null && (n.ValueKind != JsonValueKind.Number || !n.TryGetInt32(out var i) || i is < 1 or > 8)) return "Pick an innings from 1 to 8.";
+                return null;
+        }
+    }
+
     public static string? Check(string key, JsonElement? payload)
     {
+        if (key is "HeadToHead" or "ScorecardFow" or "MatchSummary") return CheckPick(key, payload);
         if (key is not ("SuperChat" or "Poll" or "ChatShoutout" or "Sponsors" or "SocialHandles")) return null;
         if (payload is not { ValueKind: JsonValueKind.Object } p) return "Fill in the details to show.";
         string? Str(JsonElement e, string n) => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()?.Trim() : null;

@@ -14,12 +14,12 @@ namespace CricketStream.Application.Features.Matches;
 public static class MatchStateBuilder
 {
     public static readonly string[] GraphicKeys =
-        { "Scorebug", "BatterCards", "BowlerCard", "Timeline", "WinProbability", "FullScorecard", "Banner", "TeamLineup", "Photo", "SessionSummary", "Disclaimer", "PitchReport", "Subscriber", "Alert", "CareerMilestone", "SuperChat", "Poll", "ChatShoutout", "Sponsors", "SocialHandles", "Partnership", "OverComparison", "WagonWheel", "PitchMap" };
+        { "Scorebug", "BatterCards", "BowlerCard", "Timeline", "WinProbability", "FullScorecard", "Banner", "TeamLineup", "Photo", "SessionSummary", "Disclaimer", "PitchReport", "Subscriber", "Alert", "CareerMilestone", "SuperChat", "Poll", "ChatShoutout", "Sponsors", "SocialHandles", "Partnership", "OverComparison", "WagonWheel", "PitchMap", "HeadToHead", "WinWorm", "ScorecardFow", "MatchSummary" };
 
     private static readonly Dictionary<string, bool> GraphicDefaults = new()
     {
         ["Scorebug"] = true, ["BatterCards"] = true, ["BowlerCard"] = true, ["Timeline"] = true,
-        ["WinProbability"] = false, ["FullScorecard"] = false, ["Banner"] = false, ["TeamLineup"] = false, ["Photo"] = false, ["SessionSummary"] = false, ["Disclaimer"] = false, ["PitchReport"] = false, ["Subscriber"] = false, ["Alert"] = false, ["CareerMilestone"] = false, ["SuperChat"] = false, ["Poll"] = false, ["ChatShoutout"] = false, ["Sponsors"] = false, ["SocialHandles"] = false, ["Partnership"] = false, ["OverComparison"] = false, ["WagonWheel"] = false, ["PitchMap"] = false,
+        ["WinProbability"] = false, ["FullScorecard"] = false, ["Banner"] = false, ["TeamLineup"] = false, ["Photo"] = false, ["SessionSummary"] = false, ["Disclaimer"] = false, ["PitchReport"] = false, ["Subscriber"] = false, ["Alert"] = false, ["CareerMilestone"] = false, ["SuperChat"] = false, ["Poll"] = false, ["ChatShoutout"] = false, ["Sponsors"] = false, ["SocialHandles"] = false, ["Partnership"] = false, ["OverComparison"] = false, ["WagonWheel"] = false, ["PitchMap"] = false, ["HeadToHead"] = false, ["WinWorm"] = false, ["ScorecardFow"] = false, ["MatchSummary"] = false,
     };
 
     // ---------- per-innings working data ----------
@@ -492,6 +492,19 @@ public static class MatchStateBuilder
                     Runs = b.RunsBat, Kind = b.IsWicket ? "Wicket" : b.IsSix ? "Six" : b.IsFour ? "Four" : b.RunsBat > 0 ? "Runs" : "Dot",
                     ShotX = b.ShotX, ShotY = b.ShotY, PitchX = b.PitchX, PitchY = b.PitchY,
                 }).ToList(),
+                Matchups = c.Balls.GroupBy(x => (x.StrikerId, x.BowlerId)).Select(g =>
+                {
+                    var faced = g.Where(x => x.ExtrasType != ExtrasType.Wide).ToList();   // a wide is not a ball the batter faces
+                    return new MatchupDto {
+                        BatterId = g.Key.StrikerId, BatterName = Name(g.Key.StrikerId), BatterShortName = Short(g.Key.StrikerId),
+                        BowlerId = g.Key.BowlerId, BowlerName = Name(g.Key.BowlerId), BowlerShortName = Short(g.Key.BowlerId),
+                        Runs = faced.Sum(x => x.RunsBat), Balls = faced.Count,
+                        Dots = faced.Count(x => x.RunsBat == 0 && x.RunsExtra == 0 && !x.IsWicket),
+                        Fours = faced.Count(x => x.IsFour), Sixes = faced.Count(x => x.IsSix),
+                        Outs = g.Count(x => CreditedToBowler(x) && x.Dismissal!.DismissedPlayerId == g.Key.StrikerId),
+                        Chips = g.OrderBy(x => x.Sequence).TakeLast(12).Select(x => { var (l, k) = Chip(x, rules); return new BallChipDto { Label = l, Kind = k }; }).ToList(),
+                    };
+                }).OrderByDescending(x => x.Balls).ToList(),
                 Powerplay = inProgress && !rules.IsTest && CricketRules.IsPowerplay(completedOvers, rules),
                 NewBallDue = inProgress && rules.NewBallAfterOvers > 0 && completedOvers == rules.NewBallAfterOvers,
                 PowerSurge = !rules.IsTest && !latest.IsSuperOver ? PowerSurgeState(latest, rules, c.LegalBalls, inProgress) : null,
@@ -660,6 +673,23 @@ public static class MatchStateBuilder
             var pts = i.Overs.Select(o => (o.OverNumber, Live: o.Balls.Where(b => !b.IsVoided).ToList())).Where(x => x.Live.Count > 0).OrderBy(x => x.OverNumber)
                 .Select(x => new OverPointDto { Over = x.OverNumber + offset, Runs = x.Live.Sum(b => b.RunsBat + b.RunsExtra), Wickets = x.Live.Count(b => b.IsWicket) }).ToList();
             dto.OverComparison.Add(new InningsOversDto { InningsNumber = i.InningsNumber, TeamShortName = team.ShortName, Color = team.PrimaryColor ?? "", Overs = pts });
+        }
+
+        // ---- the chasing side's chance (limited overs only) ----
+        if (dto.Innings is { Target: { } chase } ci && !rules.IsTest && !ci.IsSuperOver && ci.OversLimit > 0 && latest is not null)
+        {
+            var total = ci.OversLimit * bpo;
+            var chasing = dto.OverComparison.FirstOrDefault(o => o.InningsNumber == ci.InningsNumber);
+            var history = new List<int> { WinEstimator.ChasePercent(chase, 0, 0, 0, total) };
+            int cr = 0, cw = 0;
+            foreach (var pt in chasing?.Overs ?? new())
+            {
+                cr += pt.Runs; cw += pt.Wickets;
+                history.Add(WinEstimator.ChasePercent(chase, cr, cw, Math.Min(total, pt.Over * bpo), total));
+            }
+            var now = WinEstimator.ChasePercent(chase, ci.Runs, ci.Wickets, ci.LegalBalls, total);
+            if (history.Count > 1) history[^1] = now;   // the last point is "now" (an over in progress is not a whole over)
+            dto.WinEstimate = new WinEstimateDto { Available = true, BattingShortName = ci.BattingTeam.ShortName, BowlingShortName = ci.BowlingTeam.ShortName, BattingPercent = now, History = history };
         }
 
         // ---- Test clock ----
