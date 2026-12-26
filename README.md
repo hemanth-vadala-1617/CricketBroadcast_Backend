@@ -48,14 +48,26 @@ On every start the API creates `src/CricketStream.API/App_Data/cricket.db` (git-
 | Match lifecycle | `/api/matches` (CRUD) · `PUT {id}/squad` · `POST {id}/toss` · `/start` · `/innings/start` · `/innings/end` · `/complete` · `/pause` · `/resume` · `/clock/advance` · `PUT /clock/overs-lost` · `PUT /win-probability` · `GET {id}/state` |
 | Scoring | `POST /api/scoring/match/{id}/ball` · `/new-batter` · `/new-bowler` · `/swap-strike` · `/retire` · `/penalty` |
 | Corrections | `POST /api/revisions/match/{id}/undo` · `PUT …/last-ball` (edit) · `POST …/cancel-innings` |
-| Overlay | `PUT /api/graphics/match/{id}/{Scorebug\|BatterCards\|BowlerCard\|Timeline\|WinProbability\|FullScorecard\|Banner}` |
+| Overlay | `PUT /api/graphics/match/{id}/{key}` with `{isVisible, payload}` — see *Overlay graphics* below |
 | Public (anonymous, rate-limited) | `GET /api/public/matches?status=live` · `GET /api/public/matches/{id}/state` |
 | Realtime | SignalR `/hubs/match` — `JoinMatch(guid)` / `LeaveMatch(guid)`; server → client `MatchStateUpdated` |
+
+## Overlay graphics
+Each graphic is a row of `{isVisible, payload}` keyed by name; `MatchStateBuilder.GraphicKeys` is the list the server accepts, and the payload of a visible graphic is validated (`AudienceGraphics`). An unknown key returns 422 — if the producer page reports "Unknown graphic", the running API is older than the page: restart it.
+
+| Group | Keys |
+|---|---|
+| Core | `Scorebug` `BatterCards` `BowlerCard` `Timeline` `WinProbability` `FullScorecard` `Banner` |
+| Broadcast | `TeamLineup` `Photo` `SessionSummary` `Disclaimer` `PitchReport` `Subscriber` `Alert` `CareerMilestone` |
+| Audience | `SuperChat` `Poll` `ChatShoutout` `Sponsors` `SocialHandles` |
+| Match data | `Partnership` `OverComparison` `WagonWheel` `PitchMap` `HeadToHead` `WinWorm` `ScorecardFow` `MatchSummary` |
+
+The match state also carries the data these cards draw: `innings.matchups` (every batter against every bowler: runs, balls, dots, fours, sixes, outs, last 12 balls), shot and pitch placement for the wagon wheel and pitch map (`POST /api/scoring/match/{id}/placement`), per-over comparison, and `winEstimate` — a model-based chase percentage with its history by over (limited-overs second innings only; `WinEstimator`). The channel logo and watermark text are a channel-wide setting.
 
 Roles: `SuperAdmin`, `Admin` (everything) · `Scorer` (toss/start/score/undo/clock/graphics) · `Producer` (graphics, win probability) · `Viewer`.
 
 ## Known limits (deliberate)
 * One match scored at a time is the target; nothing breaks with more, but there is no per-match staff assignment.
 * Undo walks back one ball at a time. To correct an older ball, undo back to it and re-score (this keeps strike/over state consistent by construction).
-* DLS / revised targets and super overs are not modelled: enter the result by hand with `/complete`. Win probability is manual.
+* DLS / revised targets and super overs are not modelled: enter the result by hand with `/complete`. The chase win percentage is an estimate from score, wickets and balls left; for other formats the producer sets win probability by hand.
 * Uploaded images go to the local `uploads/` folder (override with `Uploads:Path`). Move to object storage if you deploy to several machines.
