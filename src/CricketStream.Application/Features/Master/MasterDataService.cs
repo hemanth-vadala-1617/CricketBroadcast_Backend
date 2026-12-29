@@ -50,12 +50,17 @@ public class MasterDataService : IMasterDataService {
     private static string? Like(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim().ToLower();
 
     // ---------------- players ----------------
+    /// <summary>"Chasing targets,  drives well ," becomes "Chasing targets, drives well": trimmed phrases, no empty ones, at most 6.</summary>
+    private static string Phrases(string? text) =>
+        string.Join(", ", (text ?? "").Split(new[] { ',', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(6));
+
     private static PlayerDto Map(Player p) => new() {
         Id = p.Id, CurrentTeamId = p.CurrentTeamId, CurrentTeamName = p.CurrentTeam?.Name, FirstName = p.FirstName, LastName = p.LastName,
         DisplayName = p.DisplayName, ShortName = p.ShortName, PhotoUrl = p.PhotoUrl, JerseyNumber = p.JerseyNumber,
         BattingStyle = p.BattingStyle, BowlingStyle = p.BowlingStyle, PlayerRole = p.PlayerRole.ToString(), IsActive = p.IsActive,
         CareerLabel = p.CareerLabel, CareerMatches = p.CareerMatches, CareerRuns = p.CareerRuns, CareerAverage = p.CareerAverage,
         CareerStrikeRate = p.CareerStrikeRate, CareerFifties = p.CareerFifties, CareerHundreds = p.CareerHundreds,
+        Strengths = p.Strengths, Weaknesses = p.Weaknesses,
     };
 
     public async Task<List<PlayerDto>> ListPlayersAsync(string? search, Guid? teamId, bool includeInactive) {
@@ -83,6 +88,7 @@ public class MasterDataService : IMasterDataService {
         p.PlayerRole = Enum.Parse<PlayerRole>(dto.PlayerRole, true); p.IsActive = dto.IsActive; p.UpdatedAt = DateTimeOffset.UtcNow;
         p.CareerLabel = dto.CareerLabel?.Trim() ?? ""; p.CareerMatches = dto.CareerMatches; p.CareerRuns = dto.CareerRuns; p.CareerAverage = dto.CareerAverage;
         p.CareerStrikeRate = dto.CareerStrikeRate; p.CareerFifties = dto.CareerFifties; p.CareerHundreds = dto.CareerHundreds;
+        p.Strengths = Phrases(dto.Strengths); p.Weaknesses = Phrases(dto.Weaknesses);
         await _db.SaveChangesAsync();
         return Result<PlayerDto>.Ok((await GetPlayerAsync(p.Id))!);
     }
@@ -136,6 +142,7 @@ public class MasterDataService : IMasterDataService {
         EndDate = t.EndDate, LogoUrl = t.LogoUrl, Status = t.Status, Description = t.Description,
         DefaultMatchRulesId = t.DefaultMatchRulesId, OverlayThemeId = t.OverlayThemeId,
         Kind = t.Kind.ToString(), SeriesMatches = t.SeriesMatches, SeriesTeamAId = t.SeriesTeamAId, SeriesTeamBId = t.SeriesTeamBId,
+        SeriesTests = t.SeriesTests, SeriesOdis = t.SeriesOdis, SeriesT20s = t.SeriesT20s,
     };
 
     private async Task<TournamentDto> MapWithStandingAsync(Tournament t) {
@@ -162,6 +169,9 @@ public class MasterDataService : IMasterDataService {
             if (dto.SeriesTeamAId is not { } sa || dto.SeriesTeamBId is not { } sb) return Bad<TournamentDto>("A series needs its two teams.");
             if (sa == sb) return Bad<TournamentDto>("The two teams of a series must be different.");
             if (await _db.Teams.CountAsync(x => x.Id == sa || x.Id == sb) != 2) return Bad<TournamentDto>("Team not found.");
+            var counts = new[] { dto.SeriesTests, dto.SeriesOdis, dto.SeriesT20s };
+            if (counts.Any(c => c is < 0 or > 15)) return Bad<TournamentDto>("Each format has between 0 and 15 matches.");
+            if (counts.Any(c => c is > 0)) dto.SeriesMatches = counts.Sum(c => c ?? 0);   // a mixed series: the total follows the counts
             if (dto.SeriesMatches is not (>= 1 and <= 15)) return Bad<TournamentDto>("A series has between 1 and 15 matches.");
         }
         Tournament? t;
@@ -178,6 +188,8 @@ public class MasterDataService : IMasterDataService {
         t.SeriesMatches = kind == CompetitionKind.Series ? dto.SeriesMatches : null;
         t.SeriesTeamAId = kind == CompetitionKind.Series ? dto.SeriesTeamAId : null;
         t.SeriesTeamBId = kind == CompetitionKind.Series ? dto.SeriesTeamBId : null;
+        var mixed = kind == CompetitionKind.Series && (dto.SeriesTests ?? 0) + (dto.SeriesOdis ?? 0) + (dto.SeriesT20s ?? 0) > 0;
+        t.SeriesTests = mixed ? dto.SeriesTests ?? 0 : null; t.SeriesOdis = mixed ? dto.SeriesOdis ?? 0 : null; t.SeriesT20s = mixed ? dto.SeriesT20s ?? 0 : null;
         if (kind == CompetitionKind.Series) {
             // both teams belong to the series, so the Teams page files them under it
             foreach (var team in new[] { t.SeriesTeamAId!.Value, t.SeriesTeamBId!.Value })

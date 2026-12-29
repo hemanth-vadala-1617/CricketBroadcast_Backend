@@ -23,6 +23,25 @@ public static class SeriesRules
         _ => $"{Ordinal(number)} match",
     };
 
+    /// <summary>The formats of a mixed series in playing order: the Tests, then the ODIs, then the T20s. Empty when no counts were given (a one-format series).</summary>
+    public static List<MatchFormat> Plan(int? tests, int? odis, int? t20s)
+    {
+        var plan = new List<MatchFormat>();
+        plan.AddRange(Enumerable.Repeat(MatchFormat.TEST, tests ?? 0));
+        plan.AddRange(Enumerable.Repeat(MatchFormat.ODI, odis ?? 0));
+        plan.AddRange(Enumerable.Repeat(MatchFormat.T20, t20s ?? 0));
+        return plan;
+    }
+
+    /// <summary>The label of match number <paramref name="number"/> (1-based): "2nd ODI" counts only the ODIs, so in a 2 Test + 3 ODI series match 4 is the "2nd ODI".</summary>
+    public static string LabelFor(int number, MatchFormat format, int? tests, int? odis, int? t20s)
+    {
+        var plan = Plan(tests, odis, t20s);
+        if (plan.Count == 0 || number < 1 || number > plan.Count) return MatchLabel(number, format);
+        var f = plan[number - 1];
+        return MatchLabel(plan.Take(number).Count(x => x == f), f);
+    }
+
     /// <summary>
     /// Works out the series score from the finished matches. A win counts for the winner; a tie, a draw (Tests) and a no result / abandoned
     /// match count for nobody. The series is decided when one side has more wins than the other can still reach, or no match is left.

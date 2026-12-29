@@ -272,6 +272,24 @@ public class SetupAndGraphicsTests
         Assert.False(s.Graphics["TeamLineup"].IsVisible);
     }
 
+    [Fact]
+    public async Task The_player_intro_graphic_needs_a_player_in_the_playing_xi_and_carries_career_figures()
+    {
+        using var f = await MatchFixture.CreateAsync();
+        Assert.False((await f.Graphics.SetAsync(f.MatchId, "PlayerIntro", new SetGraphicRequest { IsVisible = true })).Succeeded);   // nobody picked
+        var stranger = JsonDocument.Parse($"{{\"playerId\":\"{Guid.NewGuid()}\"}}").RootElement;
+        Assert.False((await f.Graphics.SetAsync(f.MatchId, "PlayerIntro", new SetGraphicRequest { IsVisible = true, Payload = stranger })).Succeeded);
+
+        var l = f.Last.Lineups.Home.Players[2];
+        var pick = JsonDocument.Parse($"{{\"playerId\":\"{l.PlayerId}\"}}").RootElement;
+        var s = f.Ok(await f.Graphics.SetAsync(f.MatchId, "PlayerIntro", new SetGraphicRequest { IsVisible = true, Payload = pick }));
+        Assert.True(s.Graphics["PlayerIntro"].IsVisible);
+        Assert.Equal(l.PlayerId.ToString(), s.Graphics["PlayerIntro"].Payload!.Value.GetProperty("playerId").GetString());
+        Assert.NotNull(s.Lineups.Home.Players[2].BattingStyle);     // jersey, styles and career figures ride along for the card
+        s = f.Ok(await f.Graphics.SetAsync(f.MatchId, "PlayerIntro", new SetGraphicRequest { IsVisible = false }));
+        Assert.False(s.Graphics["PlayerIntro"].IsVisible);
+    }
+
     private static CricketStream.Contracts.Master.OverlayThemeDto Theme(string primary, bool teamColours = false) => new()
     {
         Name = "Test theme " + Guid.NewGuid().ToString("N")[..6], PrimaryColor = primary, SecondaryColor = "#7a1fa2", AccentColor = "#ffd400", UseTeamColors = teamColours,

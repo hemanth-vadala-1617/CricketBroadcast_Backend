@@ -29,7 +29,9 @@ public class MatchStateService : IMatchStateService {
         var graphics = await _db.OverlayGraphicStates.AsNoTracking().Where(g => g.MatchId == matchId).ToListAsync();
         var lastPenalty = await _db.AuditLogs.AsNoTracking()
             .Where(a => a.MatchId == matchId && a.ActionType == "Penalty").OrderByDescending(a => a.CreatedAt).FirstOrDefaultAsync();
-        var dto = MatchStateBuilder.Build(match, graphics, lastPenalty);
+        var reviews = await _db.DecisionReviews.AsNoTracking().Where(r => r.MatchId == matchId).ToListAsync();
+        var substitutions = await _db.Substitutions.AsNoTracking().Where(s => s.MatchId == matchId).ToListAsync();
+        var dto = MatchStateBuilder.Build(match, graphics, lastPenalty, reviews, substitutions);
         // the channel's own logo and watermark text, when set, replace the theme's
         var branding = await _db.ChannelBrandings.AsNoTracking().FirstOrDefaultAsync();
         if (branding?.LogoUrl is { } channelLogo) dto.Theme.WatermarkUrl = channelLogo;
@@ -39,7 +41,7 @@ public class MatchStateService : IMatchStateService {
             var homeIsA = match.Tournament.SeriesTeamAId == match.HomeTeamId;
             dto.Series = new SeriesInfoDto {
                 Name = match.Tournament.Name, ShortName = match.Tournament.ShortName, TotalMatches = match.Tournament.SeriesMatches ?? 0,
-                MatchLabel = match.SeriesMatchNumber is { } n ? Domain.Rules.SeriesRules.MatchLabel(n, match.MatchFormat) : "",
+                MatchLabel = match.SeriesMatchNumber is { } n ? Domain.Rules.SeriesRules.LabelFor(n, match.MatchFormat, match.Tournament.SeriesTests, match.Tournament.SeriesOdis, match.Tournament.SeriesT20s) : "",
                 HomeWins = homeIsA ? st.TeamAWins : st.TeamBWins, AwayWins = homeIsA ? st.TeamBWins : st.TeamAWins, ScoreText = st.Text,
             };
         }

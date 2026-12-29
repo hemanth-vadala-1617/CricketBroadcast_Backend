@@ -6,6 +6,7 @@ public interface IMatchService {
     Task<MatchResponse?> GetAsync(Guid id);
     Task<MatchStateDto?> GetStateAsync(Guid id);
     Task<Result<MatchResponse>> CreateAsync(CreateMatchRequest request);
+    Task<Result<List<MatchResponse>>> CreateSeriesMatchesAsync(Guid tournamentId, CreateSeriesMatchesRequest request);
     Task<Result<MatchResponse>> UpdateAsync(Guid id, CreateMatchRequest request);
     Task<Result<bool>> DeleteAsync(Guid id);
     Task<Result<List<SquadDto>>> GetSquadsAsync(Guid id);

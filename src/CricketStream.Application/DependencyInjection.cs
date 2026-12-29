@@ -22,6 +22,7 @@ public static class DependencyInjection {
         services.AddScoped<CricketStream.Application.Features.Feed.IFeedImportService, CricketStream.Application.Features.Feed.FeedImportService>();
         services.AddScoped<IRevisionService, RevisionService>();
         services.AddScoped<IGraphicsService, GraphicsService>();
+        services.AddScoped<Features.Reviews.IReviewService, Features.Reviews.ReviewService>();
         services.AddScoped<Features.Branding.IBrandingService, Features.Branding.BrandingService>();
         return services;
     }

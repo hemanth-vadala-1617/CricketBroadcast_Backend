@@ -29,6 +29,8 @@ public class CricketDbContext : IdentityDbContext<IdentityUser>, ICricketDbConte
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<OverlayGraphicState> OverlayGraphicStates => Set<OverlayGraphicState>();
     public DbSet<ChannelBranding> ChannelBrandings => Set<ChannelBranding>();
+    public DbSet<DecisionReview> DecisionReviews => Set<DecisionReview>();
+    public DbSet<Substitution> Substitutions => Set<Substitution>();
 
     public CricketDbContext(DbContextOptions<CricketDbContext> options) : base(options) { }
 
@@ -148,6 +150,16 @@ public class CricketDbContext : IdentityDbContext<IdentityUser>, ICricketDbConte
             e.Property(g => g.GraphicKey).HasMaxLength(50);
         });
         b.Entity<AuditLog>().HasIndex(a => new { a.MatchId, a.CreatedAt });
+        b.Entity<DecisionReview>(e => {
+            e.HasOne(r => r.Match).WithMany().HasForeignKey(r => r.MatchId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(r => new { r.MatchId, r.CreatedAt });
+            e.Property(r => r.Kind).HasMaxLength(30);
+        });
+        b.Entity<Substitution>(e => {
+            e.HasOne(s => s.Match).WithMany().HasForeignKey(s => s.MatchId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(s => new { s.MatchId, s.CreatedAt });
+            e.Property(s => s.Kind).HasMaxLength(20);
+        });
     }
 }
 

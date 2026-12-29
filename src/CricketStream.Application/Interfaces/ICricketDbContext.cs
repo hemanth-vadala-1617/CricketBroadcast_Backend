@@ -22,5 +22,7 @@ public interface ICricketDbContext {
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<OverlayGraphicState> OverlayGraphicStates { get; }
     DbSet<ChannelBranding> ChannelBrandings { get; }
+    DbSet<DecisionReview> DecisionReviews { get; }
+    DbSet<Substitution> Substitutions { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

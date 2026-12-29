@@ -1,4 +1,5 @@
 using CricketStream.Application.Features.Matches;
+using CricketStream.Application.Features.Reviews;
 using CricketStream.Contracts.Matches;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +9,8 @@ namespace CricketStream.API.Controllers;
 [Route("api/[controller]"), Authorize(Roles = Roles.AnyStaff)]
 public class MatchesController : ApiControllerBase {
     private readonly IMatchService _matches;
-    public MatchesController(IMatchService matches) { _matches = matches; }
+    private readonly IReviewService _reviews;
+    public MatchesController(IMatchService matches, IReviewService reviews) { _matches = matches; _reviews = reviews; }
 
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] string? status, [FromQuery] Guid? tournamentId, [FromQuery] string? search) =>
@@ -64,6 +66,27 @@ public class MatchesController : ApiControllerBase {
 
     [HttpPost("{id:guid}/break"), Authorize(Roles = Roles.Scoring)]
     public async Task<IActionResult> Break(Guid id, BreakRequest request) => From(await _matches.StartBreakAsync(id, request));
+
+    /// <summary>A decision review is taken: the Review card goes on air and a side's review count is checked.</summary>
+    [HttpPost("{id:guid}/reviews"), Authorize(Roles = Roles.Scoring)]
+    public async Task<IActionResult> StartReview(Guid id, StartReviewRequest request) => From(await _reviews.StartAsync(id, request));
+
+    [HttpPut("{id:guid}/reviews/{reviewId:guid}/stage"), Authorize(Roles = Roles.Scoring)]
+    public async Task<IActionResult> ReviewStage(Guid id, Guid reviewId, ReviewStageRequest request) => From(await _reviews.SetStageAsync(id, reviewId, request));
+
+    [HttpPost("{id:guid}/reviews/{reviewId:guid}/decide"), Authorize(Roles = Roles.Scoring)]
+    public async Task<IActionResult> DecideReview(Guid id, Guid reviewId, DecideReviewRequest request) => From(await _reviews.DecideAsync(id, reviewId, request));
+
+    [HttpDelete("{id:guid}/reviews/{reviewId:guid}"), Authorize(Roles = Roles.Scoring)]
+    public async Task<IActionResult> CancelReview(Guid id, Guid reviewId) => From(await _reviews.CancelAsync(id, reviewId));
+
+    /// <summary>Impact player, concussion substitute or substitute fielder.</summary>
+    [HttpPost("{id:guid}/substitutions"), Authorize(Roles = Roles.Scoring)]
+    public async Task<IActionResult> Substitute(Guid id, SubstitutionRequest request) => From(await _reviews.SubstituteAsync(id, request));
+
+    /// <summary>Creates every planned match of a series (its Tests, ODIs and T20s) as scheduled matches.</summary>
+    [HttpPost("series/{tournamentId:guid}/create-matches"), Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> CreateSeriesMatches(Guid tournamentId, CreateSeriesMatchesRequest request) => From(await _matches.CreateSeriesMatchesAsync(tournamentId, request));
 
     [HttpPost("{id:guid}/resume"), Authorize(Roles = Roles.Scoring)]
     public async Task<IActionResult> Resume(Guid id) => From(await _matches.ResumeAsync(id));

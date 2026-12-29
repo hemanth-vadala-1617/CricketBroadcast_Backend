@@ -19,4 +19,8 @@ public class Tournament : BaseEntity {
     public int? SeriesMatches { get; set; }
     public Guid? SeriesTeamAId { get; set; }
     public Guid? SeriesTeamBId { get; set; }
+    // How many matches of each format the series has (Tests, then ODIs, then T20s); SeriesMatches is their total. All null = a one-format series.
+    public int? SeriesTests { get; set; }
+    public int? SeriesOdis { get; set; }
+    public int? SeriesT20s { get; set; }
 }

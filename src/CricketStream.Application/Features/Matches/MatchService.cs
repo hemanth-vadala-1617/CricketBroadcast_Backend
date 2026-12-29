@@ -42,7 +42,7 @@ public class MatchService : IMatchService {
         TossWinnerTeamId = m.TossWinnerTeamId, TossDecision = m.TossDecision?.ToString(), ResultText = m.ResultText,
         SquadSize = m.MatchPlayers.Count(p => p.IsPlayingXI),
         SeriesMatchNumber = m.SeriesMatchNumber,
-        SeriesLabel = m.SeriesMatchNumber is { } n && m.Tournament.Kind == CompetitionKind.Series ? SeriesRules.MatchLabel(n, m.MatchFormat) : null,
+        SeriesLabel = m.SeriesMatchNumber is { } n && m.Tournament.Kind == CompetitionKind.Series ? SeriesRules.LabelFor(n, m.MatchFormat, m.Tournament.SeriesTests, m.Tournament.SeriesOdis, m.Tournament.SeriesT20s) : null,
     };
 
     /// <summary>For a series: the match must be between its two teams, and gets a free match number (the next one unless one is asked for).
@@ -56,12 +56,17 @@ public class MatchService : IMatchService {
         var taken = await _db.Matches.Where(m => m.TournamentId == t.Id && m.Id != matchId && m.Status != MatchStatus.Cancelled && m.SeriesMatchNumber != null)
             .Select(m => m.SeriesMatchNumber!.Value).ToListAsync();
         var total = t.SeriesMatches ?? 0;
+        var format = Enum.Parse<MatchFormat>(r.MatchFormat, true);
+        var plan = SeriesRules.Plan(t.SeriesTests, t.SeriesOdis, t.SeriesT20s);   // empty = a series of one format
+        string Label(int n) => SeriesRules.LabelFor(n, format, t.SeriesTests, t.SeriesOdis, t.SeriesT20s);
         if (r.SeriesMatchNumber is { } want) {
             if (want < 1 || want > total) return Result<int?>.Fail(Fail.Validation($"{t.Name} has {total} matches; pick a match number from 1 to {total}."));
-            if (taken.Contains(want)) return Result<int?>.Fail(Fail.Validation($"The {SeriesRules.MatchLabel(want, Enum.Parse<MatchFormat>(r.MatchFormat, true))} of this series already exists."));
+            if (plan.Count > 0 && plan[want - 1] != format) return Result<int?>.Fail(Fail.Validation($"Match {want} of {t.Name} is the {Label(want)}; choose {plan[want - 1]} as the format."));
+            if (taken.Contains(want)) return Result<int?>.Fail(Fail.Validation($"The {Label(want)} of this series already exists."));
             return Result<int?>.Ok(want);
         }
-        for (var n = 1; n <= total; n++) if (!taken.Contains(n)) return Result<int?>.Ok(n);
+        for (var n = 1; n <= total; n++) if (!taken.Contains(n) && (plan.Count == 0 || plan[n - 1] == format)) return Result<int?>.Ok(n);
+        if (plan.Count > 0) return Result<int?>.Fail(Fail.Validation($"All the {format} matches of {t.Name} already exist. Change the number of {format} matches to add another."));
         return Result<int?>.Fail(Fail.Validation($"All {total} matches of {t.Name} already exist. Make the series longer to add another."));
     }
 
@@ -115,7 +120,8 @@ public class MatchService : IMatchService {
         var home = await _db.Teams.FindAsync(request.HomeTeamId);
         var away = await _db.Teams.FindAsync(request.AwayTeamId);
         var format = Enum.Parse<MatchFormat>(request.MatchFormat, true);
-        var label = series.Value is { } num ? $", {SeriesRules.MatchLabel(num, format)}" : "";
+        var tour = await _db.Tournaments.AsNoTracking().FirstAsync(x => x.Id == request.TournamentId);
+        var label = series.Value is { } num ? $", {SeriesRules.LabelFor(num, format, tour.SeriesTests, tour.SeriesOdis, tour.SeriesT20s)}" : "";
         var match = new Match {
             TournamentId = request.TournamentId, HomeTeamId = request.HomeTeamId, AwayTeamId = request.AwayTeamId,
             VenueId = request.VenueId, MatchRulesId = request.MatchRulesId, OverlayThemeId = request.OverlayThemeId,
@@ -126,6 +132,39 @@ public class MatchService : IMatchService {
         _db.Matches.Add(match);
         await _db.SaveChangesAsync();
         return Result<MatchResponse>.Ok((await GetAsync(match.Id))!);
+    }
+
+    /// <summary>Creates the matches a series is planned to have that do not exist yet: Tests, then ODIs, then T20s (or the series' one format),
+    /// the two teams taking turns as the home side, each with the match rules that fit its format. Date and venue can be changed on each match afterwards.</summary>
+    public async Task<Result<List<MatchResponse>>> CreateSeriesMatchesAsync(Guid tournamentId, CreateSeriesMatchesRequest request) {
+        var t = await _db.Tournaments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == tournamentId);
+        if (t is null) return Result<List<MatchResponse>>.Fail(Fail.NotFound("Series not found."));
+        if (t.Kind != CompetitionKind.Series || t.SeriesTeamAId is not { } a || t.SeriesTeamBId is not { } b)
+            return Result<List<MatchResponse>>.Fail(Fail.Unprocessable("This competition is not a series between two teams."));
+        var venueId = request.VenueId ?? (await _db.Venues.AsNoTracking().OrderBy(v => v.Name).Select(v => (Guid?)v.Id).FirstOrDefaultAsync());
+        if (venueId is null) return Result<List<MatchResponse>>.Fail(Fail.Unprocessable("Add a venue first."));
+        var rules = await _db.MatchRules.AsNoTracking().ToListAsync();
+        var plan = SeriesRules.Plan(t.SeriesTests, t.SeriesOdis, t.SeriesT20s);
+        if (plan.Count == 0) for (var i = 0; i < (t.SeriesMatches ?? 0); i++) plan.Add(t.Format);
+        var taken = (await _db.Matches.AsNoTracking().Where(m => m.TournamentId == t.Id && m.Status != MatchStatus.Cancelled && m.SeriesMatchNumber != null)
+            .Select(m => m.SeriesMatchNumber!.Value).ToListAsync()).ToHashSet();
+        var created = new List<MatchResponse>();
+        for (var n = 1; n <= plan.Count; n++) {
+            if (taken.Contains(n)) continue;
+            var format = plan[n - 1];
+            var rule = (format == MatchFormat.TEST ? rules.FirstOrDefault(r => r.IsTest)
+                : format == MatchFormat.ODI ? rules.FirstOrDefault(r => !r.IsTest && r.OversPerInnings == 50)
+                : rules.FirstOrDefault(r => !r.IsTest && r.OversPerInnings == 20 && r.Name.Contains("T20", StringComparison.OrdinalIgnoreCase)) ?? rules.FirstOrDefault(r => !r.IsTest && r.OversPerInnings == 20))
+                ?? (t.DefaultMatchRulesId is { } d ? rules.FirstOrDefault(r => r.Id == d) : null) ?? rules.FirstOrDefault();
+            if (rule is null) return Result<List<MatchResponse>>.Fail(Fail.Unprocessable("Add match rules first."));
+            var made = await CreateAsync(new CreateMatchRequest {
+                TournamentId = t.Id, HomeTeamId = n % 2 == 1 ? a : b, AwayTeamId = n % 2 == 1 ? b : a, VenueId = venueId.Value, MatchRulesId = rule.Id,
+                MatchFormat = format.ToString(), SeriesMatchNumber = n,
+            });
+            if (!made.Succeeded) return Result<List<MatchResponse>>.Fail(made.Error!);
+            created.Add(made.Value!);
+        }
+        return Result<List<MatchResponse>>.Ok(created);
     }
 
     public async Task<Result<MatchResponse>> UpdateAsync(Guid id, CreateMatchRequest request) {

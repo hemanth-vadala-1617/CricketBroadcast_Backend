@@ -1,5 +1,7 @@
 ﻿# Cricket Broadcast Stream — API
 
+[![CI](https://github.com/hemanth-vadala-1617/CricketBroadcast_Backend/actions/workflows/ci.yml/badge.svg)](https://github.com/hemanth-vadala-1617/CricketBroadcast_Backend/actions/workflows/ci.yml)
+
 Manual cricket scoring + TV-graphics backend. A scorer enters every ball; the server computes the whole match state and pushes it in real time to the OBS overlay, the producer console and the public page.
 
 Video/audio is **not** handled here. Stream with OBS (overlay page as a Browser Source + your own mic/video) to YouTube/Facebook. Ball-by-ball text commentary was removed on purpose (it is spoken in OBS).
@@ -27,10 +29,10 @@ dotnet test CricketStream.slnx
 ```
 On every start the API creates `src/CricketStream.API/App_Data/cricket.db` (git-ignored), applies any new migrations, and seeds the roles, the admin user, the rule presets (T20, BBL, T10, ODI, Test 5-day), a default overlay theme and, because `Seed:SampleData` is on in Development, an India vs Australia sample (2 squads, 1 tournament, 1 venue). Each clone gets its own database. To start fresh, stop the API and delete `App_Data`.
 
-* **Admin login** (from `appsettings.json`): `admin@cricketstream.com` / `SuperAdmin123!` (`Seed:AdminEmail`, `Seed:AdminPassword`). Change them for anything public. The admin is created only when it does not exist yet, so changing the password later needs a fresh database or a password reset.
+* **Admin login**: set `Seed:AdminEmail` and `Seed:AdminPassword` yourself before the first start (user-secrets, or the environment variables `Seed__AdminEmail` and `Seed__AdminPassword`). The password needs at least 8 characters with an upper-case letter, a lower-case letter and a digit. The admin is created only when it does not exist yet, so changing `Seed:AdminPassword` later needs a fresh database or a password reset.
 * **JWT secret**: generated on first start and kept in `App_Data/jwt.secret`. Set `JwtSettings:Secret` (user-secrets or an environment variable) to use your own.
 * **Database location**: set `ConnectionStrings:DefaultConnection` (for example `Data Source=D:\data\cricket.db`) or `Data:Path` to move the data folder. `Database:AutoMigrate` (default `true`) turns the automatic migration off.
-* Production: leave `Seed:SampleData` off, change the seeded admin password, and back up the `App_Data` folder.
+* Production: leave `Seed:SampleData` off, set your own `Seed:AdminPassword` before the first start, and back up the `App_Data` folder.
 
 ## Design rules that matter
 * **The ball log is the source of truth.** Totals, batter/bowler figures, partnerships, fall of wickets, timeline and the whole `MatchStateDto` are recomputed from the non-voided balls by `MatchStateBuilder`. Undo *voids* a ball and rewinds the crease to the exact pre-ball positions stored on that ball.

@@ -97,6 +97,7 @@ public class PlayerDtoValidator : AbstractValidator<PlayerDto> {
         RuleFor(x => x.CareerLabel).MaximumLength(20);
         RuleFor(x => x.CareerMatches).GreaterThanOrEqualTo(0); RuleFor(x => x.CareerRuns).GreaterThanOrEqualTo(0);
         RuleFor(x => x.CareerFifties).GreaterThanOrEqualTo(0); RuleFor(x => x.CareerHundreds).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.Strengths).MaximumLength(300); RuleFor(x => x.Weaknesses).MaximumLength(300);
         RuleFor(x => x.CareerAverage).InclusiveBetween(0m, 1000m); RuleFor(x => x.CareerStrikeRate).InclusiveBetween(0m, 1000m);
     }
 }

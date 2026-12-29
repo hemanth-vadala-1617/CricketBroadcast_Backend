@@ -24,4 +24,7 @@ public class Player : BaseEntity {
     public decimal? CareerStrikeRate { get; set; }
     public int? CareerFifties { get; set; }
     public int? CareerHundreds { get; set; }
+    // Shown on the player introduction: short phrases separated by commas ("Chasing targets, Drives through the covers").
+    public string Strengths { get; set; } = string.Empty;
+    public string Weaknesses { get; set; } = string.Empty;
 }

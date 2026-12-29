@@ -14,12 +14,12 @@ namespace CricketStream.Application.Features.Matches;
 public static class MatchStateBuilder
 {
     public static readonly string[] GraphicKeys =
-        { "Scorebug", "BatterCards", "BowlerCard", "Timeline", "WinProbability", "FullScorecard", "Banner", "TeamLineup", "Photo", "SessionSummary", "Disclaimer", "PitchReport", "Subscriber", "Alert", "CareerMilestone", "SuperChat", "Poll", "ChatShoutout", "Sponsors", "SocialHandles", "Partnership", "OverComparison", "WagonWheel", "PitchMap", "HeadToHead", "WinWorm", "ScorecardFow", "MatchSummary" };
+        { "Scorebug", "BatterCards", "BowlerCard", "Timeline", "WinProbability", "FullScorecard", "Banner", "TeamLineup", "Photo", "SessionSummary", "Disclaimer", "PitchReport", "Subscriber", "Alert", "CareerMilestone", "SuperChat", "Poll", "ChatShoutout", "Sponsors", "SocialHandles", "Partnership", "OverComparison", "WagonWheel", "PitchMap", "HeadToHead", "WinWorm", "ScorecardFow", "MatchSummary", "Review", "ImpactPlayer", "PlayerIntro" };
 
     private static readonly Dictionary<string, bool> GraphicDefaults = new()
     {
         ["Scorebug"] = true, ["BatterCards"] = true, ["BowlerCard"] = true, ["Timeline"] = true,
-        ["WinProbability"] = false, ["FullScorecard"] = false, ["Banner"] = false, ["TeamLineup"] = false, ["Photo"] = false, ["SessionSummary"] = false, ["Disclaimer"] = false, ["PitchReport"] = false, ["Subscriber"] = false, ["Alert"] = false, ["CareerMilestone"] = false, ["SuperChat"] = false, ["Poll"] = false, ["ChatShoutout"] = false, ["Sponsors"] = false, ["SocialHandles"] = false, ["Partnership"] = false, ["OverComparison"] = false, ["WagonWheel"] = false, ["PitchMap"] = false, ["HeadToHead"] = false, ["WinWorm"] = false, ["ScorecardFow"] = false, ["MatchSummary"] = false,
+        ["WinProbability"] = false, ["FullScorecard"] = false, ["Banner"] = false, ["TeamLineup"] = false, ["Photo"] = false, ["SessionSummary"] = false, ["Disclaimer"] = false, ["PitchReport"] = false, ["Subscriber"] = false, ["Alert"] = false, ["CareerMilestone"] = false, ["SuperChat"] = false, ["Poll"] = false, ["ChatShoutout"] = false, ["Sponsors"] = false, ["SocialHandles"] = false, ["Partnership"] = false, ["OverComparison"] = false, ["WagonWheel"] = false, ["PitchMap"] = false, ["HeadToHead"] = false, ["WinWorm"] = false, ["ScorecardFow"] = false, ["MatchSummary"] = false, ["Review"] = false, ["ImpactPlayer"] = false, ["PlayerIntro"] = false,
     };
 
     // ---------- per-innings working data ----------
@@ -61,11 +61,58 @@ public static class MatchStateBuilder
     }
 
     /// <summary>Playing XI in batting order. Names come from First/Last name, else the display name is split.</summary>
+    private static void BuildReviewsAndSubstitutions(MatchStateDto dto, Match m, Innings? latest, IReadOnlyList<DecisionReview> reviews, IReadOnlyList<Substitution> subs)
+    {
+        TeamLiteDto? Lite(Guid id) => id == m.HomeTeamId ? dto.HomeTeam : id == m.AwayTeamId ? dto.AwayTeam : null;
+        string PlayerName(Guid? id) => id is { } i ? m.MatchPlayers.FirstOrDefault(p => p.PlayerId == i)?.Player.DisplayName ?? "" : "";
+        var inningsNo = latest?.InningsNumber ?? 1;
+        dto.Reviews = new ReviewsDto
+        {
+            Teams = new[] { m.HomeTeam, m.AwayTeam }.Select(t => new TeamReviewsDto
+            {
+                TeamId = t.Id, ShortName = t.ShortName, Total = Reviews.ReviewRules.ReviewsPerInnings,
+                Left = Reviews.ReviewRules.ReviewsLeft(reviews, t.Id, inningsNo),
+            }).ToList(),
+        };
+        if (reviews.OrderByDescending(r => r.CreatedAt).FirstOrDefault() is { } r)
+        {
+            var team = Lite(r.TeamId);
+            var inn = m.Innings.FirstOrDefault(i => i.InningsNumber == r.InningsNumber);
+            var bowler = inn?.CurrentBowlerId is { } bid ? PlayerName(bid) : "";
+            dto.Reviews.Current = new ReviewDto
+            {
+                Id = r.Id, TeamId = r.TeamId, TeamName = team?.Name ?? "", TeamShortName = team?.ShortName ?? "", Kind = r.Kind,
+                BatterName = r.BatterId is null ? null : PlayerName(r.BatterId), BowlerName = string.IsNullOrEmpty(bowler) ? null : bowler,
+                OverText = r.OverText, InningsNumber = r.InningsNumber, Steps = Reviews.ReviewRules.Steps(r.Kind), Stage = r.Stage,
+                IsDecided = r.IsDecided, FinalCall = r.FinalCall, Outcome = r.Outcome, ReviewLost = r.ReviewLost,
+            };
+        }
+        SubstitutePlayerDto? Sp(Guid? id) => id is { } i && m.MatchPlayers.FirstOrDefault(p => p.PlayerId == i) is { } mp
+            ? new SubstitutePlayerDto { PlayerId = i, Name = mp.Player.DisplayName, ShortName = mp.Player.ShortName, PhotoUrl = mp.Player.PhotoUrl, Role = mp.Player.PlayerRole.ToString() }
+            : null;
+        dto.Substitutions = new SubstitutionsDto
+        {
+            Items = subs.OrderByDescending(s => s.CreatedAt).Select(s =>
+            {
+                var team = Lite(s.TeamId);
+                return new SubstitutionDto
+                {
+                    Id = s.Id, TeamId = s.TeamId, TeamName = team?.Name ?? "", TeamShortName = team?.ShortName ?? "", Kind = s.Kind,
+                    Out = Sp(s.OutPlayerId), In = Sp(s.InPlayerId) ?? new SubstitutePlayerDto { PlayerId = s.InPlayerId }, OverText = s.OverText, InningsNumber = s.InningsNumber,
+                };
+            }).ToList(),
+            Impact = m.MatchRules.IsTest ? new() : new[] { m.HomeTeam, m.AwayTeam }.Select(t => new TeamImpactDto
+            { TeamId = t.Id, ShortName = t.ShortName, Left = Reviews.ReviewRules.ImpactLeft(subs, t.Id) }).ToList(),
+        };
+    }
+
+    private static List<string> Phrases(string? text) =>
+        (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(6).ToList();
+
     private static LineupDto BuildLineup(Match m, Team team)
     {
-        var players = m.MatchPlayers.Where(p => p.TeamId == team.Id && p.IsPlayingXI)
-            .OrderBy(p => p.BattingOrder).ThenBy(p => p.Player.DisplayName)
-            .Select(p =>
+        LineupPlayerDto Map(MatchPlayer p)
+        {
             {
                 var first = p.Player.FirstName?.Trim() ?? "";
                 var last = p.Player.LastName?.Trim() ?? "";
@@ -79,11 +126,20 @@ public static class MatchStateBuilder
                 {
                     PlayerId = p.PlayerId, FirstName = first, LastName = last, DisplayName = p.Player.DisplayName,
                     PhotoUrl = p.Player.PhotoUrl, IsCaptain = p.IsCaptain, IsWicketKeeper = p.IsWicketKeeper, BattingOrder = p.BattingOrder,
+                    Role = p.Player.PlayerRole.ToString(), Strengths = Phrases(p.Player.Strengths), Weaknesses = Phrases(p.Player.Weaknesses),
+                    JerseyNumber = p.Player.JerseyNumber, BattingStyle = p.Player.BattingStyle, BowlingStyle = p.Player.BowlingStyle,
+                    CareerLabel = p.Player.CareerLabel, CareerMatches = p.Player.CareerMatches, CareerRuns = p.Player.CareerRuns,
+                    CareerAverage = p.Player.CareerAverage, CareerStrikeRate = p.Player.CareerStrikeRate, CareerHundreds = p.Player.CareerHundreds,
                 };
-            }).ToList();
+            }
+        }
+        var players = m.MatchPlayers.Where(p => p.TeamId == team.Id && p.IsPlayingXI)
+            .OrderBy(p => p.BattingOrder).ThenBy(p => p.Player.DisplayName).Select(Map).ToList();
+        var bench = m.MatchPlayers.Where(p => p.TeamId == team.Id && p.IsSubstitute && !p.IsPlayingXI)
+            .OrderBy(p => p.Player.DisplayName).Select(Map).ToList();
         return new LineupDto
         {
-            Players = players,
+            Players = players, Bench = bench,
             Team = new TeamLiteDto { Id = team.Id, Name = team.Name, ShortName = team.ShortName, LogoUrl = team.LogoUrl, PrimaryColor = team.PrimaryColor, SecondaryColor = team.SecondaryColor },
         };
     }
@@ -363,7 +419,8 @@ public static class MatchStateBuilder
         return c;
     }
 
-    public static MatchStateDto Build(Match m, IEnumerable<OverlayGraphicState> graphics, AuditLog? lastPenalty = null)
+    public static MatchStateDto Build(Match m, IEnumerable<OverlayGraphicState> graphics, AuditLog? lastPenalty = null,
+        IReadOnlyList<DecisionReview>? reviews = null, IReadOnlyList<Substitution>? substitutions = null)
     {
         var rules = m.MatchRules;
         var bpo = rules.BallsPerOver;
@@ -721,6 +778,7 @@ public static class MatchStateBuilder
 
         dto.LastPenalty = ParsePenalty(lastPenalty);
         dto.Lineups = new LineupsDto { Home = BuildLineup(m, m.HomeTeam), Away = BuildLineup(m, m.AwayTeam) };
+        BuildReviewsAndSubstitutions(dto, m, latest, reviews ?? Array.Empty<DecisionReview>(), substitutions ?? Array.Empty<Substitution>());
         if (m.BreakKind is { } bk && m.Status is MatchStatus.Paused or MatchStatus.RainDelay)
             dto.Break = new BreakDto {
                 Kind = bk.ToString(), Label = BreakKinds.Label(bk), PlannedSeconds = m.BreakPlannedSeconds,

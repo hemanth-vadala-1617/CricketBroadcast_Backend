@@ -28,6 +28,8 @@ public class MatchStateDto {
 
     /// <summary>Playing XI of both teams, for the pre-match player-intro graphic.</summary>
     public LineupsDto Lineups { get; set; } = new();
+    public ReviewsDto Reviews { get; set; } = new();
+    public SubstitutionsDto Substitutions { get; set; } = new();
 
     public LastBallDto? LastBall { get; set; }
 
@@ -436,6 +438,8 @@ public class LineupsDto {
 public class LineupDto {
     public TeamLiteDto Team { get; set; } = new();
     public List<LineupPlayerDto> Players { get; set; } = new();
+    /// <summary>Substitutes on the bench (named in the squad but not in the XI), who could come on as an Impact player.</summary>
+    public List<LineupPlayerDto> Bench { get; set; } = new();
 }
 
 public class LineupPlayerDto {
@@ -447,6 +451,20 @@ public class LineupPlayerDto {
     public bool IsCaptain { get; set; }
     public bool IsWicketKeeper { get; set; }
     public int BattingOrder { get; set; }
+    public string Role { get; set; } = string.Empty;
+    /// <summary>Short phrases from the player's profile, for the introduction card.</summary>
+    public List<string> Strengths { get; set; } = new();
+    public List<string> Weaknesses { get; set; } = new();
+    public int JerseyNumber { get; set; }
+    public string BattingStyle { get; set; } = string.Empty;
+    public string BowlingStyle { get; set; } = string.Empty;
+    /// <summary>Career figures from the player's profile (each may be empty), for the introduction card.</summary>
+    public string CareerLabel { get; set; } = string.Empty;
+    public int? CareerMatches { get; set; }
+    public int? CareerRuns { get; set; }
+    public decimal? CareerAverage { get; set; }
+    public decimal? CareerStrikeRate { get; set; }
+    public int? CareerHundreds { get; set; }
 }
 public class LastPenaltyDto {
     public Guid Id { get; set; }     // changes with every penalty, so clients can tell a NEW one from one they have already shown

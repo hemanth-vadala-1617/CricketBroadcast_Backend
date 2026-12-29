@@ -30,6 +30,10 @@ public class TournamentDto {
     public int? SeriesMatches { get; set; }
     public Guid? SeriesTeamAId { get; set; }
     public Guid? SeriesTeamBId { get; set; }
+    /// <summary>How many Tests, ODIs and T20s the series has (SeriesMatches is their total). All empty = a one-format series.</summary>
+    public int? SeriesTests { get; set; }
+    public int? SeriesOdis { get; set; }
+    public int? SeriesT20s { get; set; }
     /// <summary>Read only: the series score so far (null for a tournament). Ignored when saving.</summary>
     public SeriesStandingDto? Standing { get; set; }
 }

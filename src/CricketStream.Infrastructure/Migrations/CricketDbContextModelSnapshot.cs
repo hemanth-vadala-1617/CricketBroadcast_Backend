@@ -269,6 +269,77 @@ namespace CricketStream.Infrastructure.Migrations
                     b.ToTable("channel_brandings", (string)null);
                 });
 
+            modelBuilder.Entity("CricketStream.Domain.Entities.DecisionReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("BatterId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("batter_id");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("FinalCall")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("final_call");
+
+                    b.Property<int>("InningsNumber")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("innings_number");
+
+                    b.Property<bool>("IsDecided")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_decided");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("MatchId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("match_id");
+
+                    b.Property<string>("Outcome")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("outcome");
+
+                    b.Property<string>("OverText")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("over_text");
+
+                    b.Property<bool>("ReviewLost")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("review_lost");
+
+                    b.Property<int>("Stage")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("stage");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("team_id");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_decision_reviews");
+
+                    b.HasIndex("MatchId", "CreatedAt")
+                        .HasDatabaseName("ix_decision_reviews_match_id_created_at");
+
+                    b.ToTable("decision_reviews", (string)null);
+                });
+
             modelBuilder.Entity("CricketStream.Domain.Entities.Dismissal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1161,9 +1232,19 @@ namespace CricketStream.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("short_name");
 
+                    b.Property<string>("Strengths")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("strengths");
+
                     b.Property<long>("UpdatedAt")
                         .HasColumnType("INTEGER")
                         .HasColumnName("updated_at");
+
+                    b.Property<string>("Weaknesses")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("weaknesses");
 
                     b.HasKey("Id")
                         .HasName("pk_players");
@@ -1298,6 +1379,61 @@ namespace CricketStream.Infrastructure.Migrations
                     b.ToTable("score_adjustments", (string)null);
                 });
 
+            modelBuilder.Entity("CricketStream.Domain.Entities.Substitution", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("id");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("InPlayerId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("in_player_id");
+
+                    b.Property<int>("InningsNumber")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("innings_number");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("MatchId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("match_id");
+
+                    b.Property<Guid?>("OutPlayerId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("out_player_id");
+
+                    b.Property<string>("OverText")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("over_text");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("team_id");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_substitutions");
+
+                    b.HasIndex("MatchId", "CreatedAt")
+                        .HasDatabaseName("ix_substitutions_match_id_created_at");
+
+                    b.ToTable("substitutions", (string)null);
+                });
+
             modelBuilder.Entity("CricketStream.Domain.Entities.Team", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1410,6 +1546,14 @@ namespace CricketStream.Infrastructure.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("series_matches");
 
+                    b.Property<int?>("SeriesOdis")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("series_odis");
+
+                    b.Property<int?>("SeriesT20s")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("series_t20s");
+
                     b.Property<Guid?>("SeriesTeamAId")
                         .HasColumnType("TEXT")
                         .HasColumnName("series_team_a_id");
@@ -1417,6 +1561,10 @@ namespace CricketStream.Infrastructure.Migrations
                     b.Property<Guid?>("SeriesTeamBId")
                         .HasColumnType("TEXT")
                         .HasColumnName("series_team_b_id");
+
+                    b.Property<int?>("SeriesTests")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("series_tests");
 
                     b.Property<string>("ShortName")
                         .IsRequired()
@@ -1831,6 +1979,18 @@ namespace CricketStream.Infrastructure.Migrations
                     b.Navigation("Striker");
                 });
 
+            modelBuilder.Entity("CricketStream.Domain.Entities.DecisionReview", b =>
+                {
+                    b.HasOne("CricketStream.Domain.Entities.Match", "Match")
+                        .WithMany()
+                        .HasForeignKey("MatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_decision_reviews_matches_match_id");
+
+                    b.Navigation("Match");
+                });
+
             modelBuilder.Entity("CricketStream.Domain.Entities.Dismissal", b =>
                 {
                     b.HasOne("CricketStream.Domain.Entities.Ball", "Ball")
@@ -2088,6 +2248,18 @@ namespace CricketStream.Infrastructure.Migrations
                         .HasConstraintName("fk_score_adjustments_innings_innings_id");
 
                     b.Navigation("Innings");
+                });
+
+            modelBuilder.Entity("CricketStream.Domain.Entities.Substitution", b =>
+                {
+                    b.HasOne("CricketStream.Domain.Entities.Match", "Match")
+                        .WithMany()
+                        .HasForeignKey("MatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_substitutions_matches_match_id");
+
+                    b.Navigation("Match");
                 });
 
             modelBuilder.Entity("CricketStream.Domain.Entities.Tournament", b =>

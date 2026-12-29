@@ -66,6 +66,13 @@ public class GraphicsService : IGraphicsService {
             var size = request.Payload!.Value.TryGetProperty("size", out var sz) && sz.ValueKind == System.Text.Json.JsonValueKind.String ? sz.GetString() : null;
             if (size is not null && size is not ("full" or "large" or "small")) return Result<MatchStateDto>.Fail(Fail.Validation("Photo size must be full, large or small."));
         }
+        if (canonical == "PlayerIntro" && request.IsVisible) {
+            // the player to introduce: someone in the playing XI of either team
+            var raw = request.Payload is { ValueKind: System.Text.Json.JsonValueKind.Object } ip && ip.TryGetProperty("playerId", out var pid) && pid.ValueKind == System.Text.Json.JsonValueKind.String ? pid.GetString() : null;
+            if (!Guid.TryParse(raw, out var playerId)) return Result<MatchStateDto>.Fail(Fail.Validation("Pick which player to introduce (payload.playerId)."));
+            if (await _db.MatchPlayers.CountAsync(mp => mp.MatchId == matchId && mp.PlayerId == playerId && mp.IsPlayingXI) == 0)
+                return Result<MatchStateDto>.Fail(Fail.Unprocessable("That player is not in the playing XI of this match."));
+        }
         if (canonical == "TeamLineup" && request.IsVisible) {
             // the overlay needs to know WHICH team's playing XI to roll out: one of the two teams, or "both" side by side
             var raw = request.Payload is { ValueKind: System.Text.Json.JsonValueKind.Object } lp && lp.TryGetProperty("teamId", out var tid) ? tid.GetString() : null;

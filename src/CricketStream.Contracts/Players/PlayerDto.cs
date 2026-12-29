@@ -20,4 +20,7 @@ public class PlayerDto {
     public decimal? CareerStrikeRate { get; set; }
     public int? CareerFifties { get; set; }
     public int? CareerHundreds { get; set; }
+    /// <summary>Comma separated short phrases, shown on the player introduction.</summary>
+    public string Strengths { get; set; } = string.Empty;
+    public string Weaknesses { get; set; } = string.Empty;
 }
