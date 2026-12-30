@@ -13,6 +13,13 @@ public interface IGraphicsService {
 }
 
 public class GraphicsService : IGraphicsService {
+    /// <summary>The big cards that fill the middle of the picture. Only one of them is on air at a time: showing one takes the others down,
+    /// so two cards never pile up on the stream. The scorebug, bottom cards, strips (banner, sponsors, disclaimer) and alerts are not in this set.</summary>
+    public static readonly string[] OneAtATime = {
+        "FullScorecard", "TeamLineup", "Photo", "SessionSummary", "PitchReport", "Subscriber", "CareerMilestone", "SuperChat", "Poll", "ChatShoutout",
+        "SocialHandles", "Partnership", "OverComparison", "WagonWheel", "PitchMap", "HeadToHead", "WinWorm", "ScorecardFow", "MatchSummary", "Review", "ImpactPlayer", "PlayerIntro",
+    };
+
     private readonly ICricketDbContext _db;
     private readonly MatchCommitter _committer;
     public GraphicsService(ICricketDbContext db, MatchCommitter committer) { _db = db; _committer = committer; }
@@ -93,6 +100,10 @@ public class GraphicsService : IGraphicsService {
         if (row is null) {
             row = new OverlayGraphicState { MatchId = matchId, GraphicKey = canonical };
             _db.OverlayGraphicStates.Add(row);
+        }
+        if (request.IsVisible && OneAtATime.Contains(canonical)) {
+            var others = await _db.OverlayGraphicStates.Where(g => g.MatchId == matchId && g.IsVisible && g.GraphicKey != canonical && OneAtATime.Contains(g.GraphicKey)).ToListAsync();
+            foreach (var o in others) { o.IsVisible = false; o.UpdatedAt = DateTimeOffset.UtcNow; }
         }
         row.IsVisible = request.IsVisible;
         if (payload is not null || !request.IsVisible) row.PayloadJson = payload ?? row.PayloadJson;
