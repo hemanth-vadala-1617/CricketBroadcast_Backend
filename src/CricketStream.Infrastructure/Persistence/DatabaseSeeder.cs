@@ -40,11 +40,19 @@ public static class DatabaseSeeder
             log.LogWarning("Seed:AdminEmail / Seed:AdminPassword are not configured; no admin account was created.");
             return;
         }
-        if (await userManager.FindByEmailAsync(email) is not null) return;
+        var name = config["Seed:AdminName"];
+        if (await userManager.FindByEmailAsync(email) is { } existing)
+        {
+            // an account made before names existed gets its name once; a name someone has already saved is left alone
+            if (!string.IsNullOrWhiteSpace(name) && !(await userManager.GetClaimsAsync(existing)).Any(c => c.Type == "name"))
+                await userManager.AddClaimAsync(existing, new System.Security.Claims.Claim("name", name.Trim()));
+            return;
+        }
         var user = new IdentityUser { UserName = email, Email = email, EmailConfirmed = true };
         var result = await userManager.CreateAsync(user, password);
         if (!result.Succeeded) { log.LogError("Could not create the admin user: {Errors}", string.Join("; ", result.Errors.Select(e => e.Description))); return; }
         await userManager.AddToRoleAsync(user, "SuperAdmin");
+        if (!string.IsNullOrWhiteSpace(name)) await userManager.AddClaimAsync(user, new System.Security.Claims.Claim("name", name.Trim()));
     }
 
     private static async Task SeedRulesAsync(CricketDbContext db)

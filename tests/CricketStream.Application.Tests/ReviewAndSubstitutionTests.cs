@@ -110,14 +110,19 @@ public class ReviewAndSubstitutionTests
     }
 
     [Fact]
-    public async Task A_substitution_cannot_take_a_player_who_is_batting_or_bowling_or_pick_the_wrong_side()
+    public async Task A_substitute_can_come_on_mid_over_for_the_batter_at_the_crease_or_the_bowler()
     {
-        using var f = await MatchFixture.CreateAsync();
+        using var f = await MatchFixture.CreateAsync();   // India batting (XI[0] and XI[1] at the crease), Australia's XI[10] bowling
+        var batBench = await BenchPlayerAsync(f, "Bench Batter");
+        var bowlBench = await BenchPlayerAsync(f, "Bench Bowler");
+        var s = f.Ok(await Reviews(f).SubstituteAsync(f.MatchId, new SubstitutionRequest { TeamId = f.India.Id, Kind = "Impact", OutPlayerId = f.IndiaXI[0].Id, InPlayerId = batBench.Id }));
+        Assert.Equal(batBench.Id, s.Innings!.Striker!.PlayerId);                       // the newcomer takes the end
+        Assert.Equal(f.IndiaXI[1].Id, s.Innings.NonStriker!.PlayerId);
+        Assert.Equal("replaced", s.Scorecard[0].Batting.Single(b => b.PlayerId == f.IndiaXI[0].Id).Status);   // the replaced batter stays on the card
+        Assert.DoesNotContain(s.Lineups.Home.Players.Concat(s.Lineups.Away.Players), p => p.PlayerId == f.IndiaXI[0].Id);
+        var bowling = f.Ok(await Reviews(f).SubstituteAsync(f.MatchId, new SubstitutionRequest { TeamId = f.Australia.Id, Kind = "Impact", OutPlayerId = f.AusXI[10].Id, InPlayerId = bowlBench.Id }));
+        Assert.Equal(bowlBench.Id, bowling.Innings!.Bowler!.PlayerId);               // the newcomer bowls the rest of the over
         var bench = await BenchPlayerAsync(f, "Bench Man");
-        var atCrease = await Reviews(f).SubstituteAsync(f.MatchId, new SubstitutionRequest { TeamId = f.India.Id, Kind = "Impact", OutPlayerId = f.IndiaXI[0].Id, InPlayerId = bench.Id });
-        Assert.False(atCrease.Succeeded); Assert.Contains("crease", atCrease.Error!.Message);
-        var bowling = await Reviews(f).SubstituteAsync(f.MatchId, new SubstitutionRequest { TeamId = f.Australia.Id, Kind = "Impact", OutPlayerId = f.AusXI[10].Id, InPlayerId = bench.Id });
-        Assert.False(bowling.Succeeded); Assert.Contains("bowling", bowling.Error!.Message);
         // a player of the other side, or one already in the XI, cannot come in
         Assert.False((await Reviews(f).SubstituteAsync(f.MatchId, new SubstitutionRequest { TeamId = f.India.Id, Kind = "Impact", OutPlayerId = f.IndiaXI[5].Id, InPlayerId = f.AusXI[3].Id })).Succeeded);
         Assert.False((await Reviews(f).SubstituteAsync(f.MatchId, new SubstitutionRequest { TeamId = f.India.Id, Kind = "Impact", OutPlayerId = f.IndiaXI[5].Id, InPlayerId = f.IndiaXI[4].Id })).Succeeded);

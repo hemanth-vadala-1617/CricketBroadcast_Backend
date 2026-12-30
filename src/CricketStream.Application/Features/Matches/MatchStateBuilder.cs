@@ -39,6 +39,7 @@ public static class MatchStateBuilder
         public int PartnerRuns, PartnerBalls;
         public Dictionary<Guid, int> PartnerBatRuns = new(), PartnerBatBalls = new();   // each batter's share of the current partnership
         public HashSet<Guid> Dismissed = new();
+        public HashSet<Guid> Replaced = new();     // taken off at the crease by an Impact / concussion substitute (never comes back)
         public HashSet<Guid> Retired = new();      // retired hurt in this innings (may be back at the crease now)
         public HashSet<Guid> Absent = new();       // absent hurt: cannot bat in this innings
         public string ExtrasText = "";
@@ -362,6 +363,7 @@ public static class MatchStateBuilder
         foreach (var st in inn.BatterStatuses.OrderBy(x => x.AfterBallSequence))
         {
             if (st.Kind == BatterStatusKind.RetiredHurt) { c.Retired.Add(st.PlayerId); Touch(st.PlayerId, c.BatOrder); c.Bat.TryAdd(st.PlayerId, new BatAcc()); }
+            else if (st.Kind == BatterStatusKind.Replaced) { c.Replaced.Add(st.PlayerId); Touch(st.PlayerId, c.BatOrder); c.Bat.TryAdd(st.PlayerId, new BatAcc()); }
             else c.Absent.Add(st.PlayerId);
         }
 
@@ -491,6 +493,7 @@ public static class MatchStateBuilder
                     StrikeRate = CricketRules.StrikeRate(a.Runs, a.Balls),
                     Status = a.Out is not null || a.ManualOut is not null ? "out"
                            : atCrease ? (i.Status == InningsStatus.InProgress ? "batting" : "not out")
+                           : c.Replaced.Contains(id) ? "replaced"
                            : c.Retired.Contains(id) ? "retired hurt"
                            : i.Status == InningsStatus.Completed ? "not out" : "retired hurt",
                     DismissalText = a.Out is not null && a.OutBall is not null ? DismissalText(a.Out, a.OutBall, Name)

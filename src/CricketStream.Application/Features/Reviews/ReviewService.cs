@@ -102,6 +102,20 @@ public class ReviewService : IReviewService {
     }
 
     // ---------------- substitutions ----------------
+    /// <summary>
+    /// A substitute can come on in the middle of an over. If the player going off is at the crease the newcomer takes that end (the
+    /// scorecard keeps the batter's runs and says "replaced"); if he is bowling the over, the newcomer bowls the balls that are left.
+    /// </summary>
+    private async Task TakeOverAsync(Innings? inn, Guid outId, Guid inId) {
+        if (inn is null || inn.Status != InningsStatus.InProgress) return;
+        if (outId == inn.CurrentStrikerId || outId == inn.CurrentNonStrikerId) {
+            var after = await _db.Balls.Where(b => b.InningsId == inn.Id).Select(b => (int?)b.Sequence).MaxAsync() ?? 0;
+            _db.InningsBatterStatuses.Add(new InningsBatterStatus { InningsId = inn.Id, PlayerId = outId, Kind = BatterStatusKind.Replaced, AfterBallSequence = after, Reason = "Replaced by a substitute" });
+            if (inn.CurrentStrikerId == outId) inn.CurrentStrikerId = inId; else inn.CurrentNonStrikerId = inId;
+        }
+        if (outId == inn.CurrentBowlerId) inn.CurrentBowlerId = inId;
+    }
+
     public async Task<Result<MatchStateDto>> SubstituteAsync(Guid matchId, SubstitutionRequest request) {
         var m = await LoadAsync(matchId);
         if (m is null) return Result<MatchStateDto>.Fail(Fail.NotFound("Match not found."));
@@ -133,10 +147,6 @@ public class ReviewService : IReviewService {
             outRow = m.MatchPlayers.FirstOrDefault(p => p.PlayerId == outId && p.TeamId == request.TeamId && p.IsPlayingXI);
             if (outRow is null) return Result<MatchStateDto>.Fail(Fail.Validation("The player going out must be in that team's XI."));
             if (outId == request.InPlayerId) return Result<MatchStateDto>.Fail(Fail.Validation("Pick a different player to come in."));
-            if (inn is not null && inn.Status == InningsStatus.InProgress && (outId == inn.CurrentStrikerId || outId == inn.CurrentNonStrikerId))
-                return Result<MatchStateDto>.Fail(Fail.Unprocessable("That batter is at the crease. Retire the batter first, or wait for the wicket."));
-            if (inn is not null && inn.Status == InningsStatus.InProgress && outId == inn.CurrentBowlerId)
-                return Result<MatchStateDto>.Fail(Fail.Unprocessable("That bowler is bowling the over. Change the bowler first."));
         }
 
         if (kind == "Fielder") {
@@ -145,6 +155,7 @@ public class ReviewService : IReviewService {
             if (inRow is null) { inRow = new MatchPlayer { MatchId = matchId, TeamId = request.TeamId, PlayerId = request.InPlayerId }; _db.MatchPlayers.Add(inRow); }
             inRow.IsPlayingXI = true; inRow.IsSubstitute = false; inRow.BattingOrder = outRow!.BattingOrder;
             outRow.IsPlayingXI = false; outRow.IsSubstitute = false;   // still on the scorecard through the balls, but takes no further part
+            await TakeOverAsync(inn, outRow.PlayerId, request.InPlayerId);
         }
 
         var sub = new Substitution {

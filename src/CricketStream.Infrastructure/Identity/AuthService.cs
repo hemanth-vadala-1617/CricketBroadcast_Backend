@@ -26,12 +26,26 @@ public class AuthService : IAuthService {
 
     private static readonly Error BadCredentials = Fail.Validation("Invalid email or password.");
 
+    public const string NameClaim = "name";
+
+    private async Task<string> DisplayNameAsync(IdentityUser user) {
+        var saved = (await _userManager.GetClaimsAsync(user)).FirstOrDefault(c => c.Type == NameClaim)?.Value;
+        return !string.IsNullOrWhiteSpace(saved) ? saved.Trim() : NameFromEmail(user.Email);
+    }
+
+    /// <summary>"gnana.nikhil@example.com" becomes "Gnana Nikhil".</summary>
+    public static string NameFromEmail(string? email) {
+        var local = (email ?? string.Empty).Split('@')[0];
+        var words = local.Split(new[] { '.', '_', '-', '+' }, StringSplitOptions.RemoveEmptyEntries);
+        return string.Join(' ', words.Select(w => char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant()));
+    }
+
     private async Task<AuthResponse> IssueAsync(IdentityUser user) {
         var roles = await _userManager.GetRolesAsync(user);
         var refresh = _jwt.GenerateRefreshToken();
         _context.RefreshTokens.Add(new RefreshToken { UserId = user.Id, Token = Hash(refresh), ExpiresAt = DateTimeOffset.UtcNow.AddDays(_refreshDays) });
         await _context.SaveChangesAsync();
-        return new AuthResponse { Token = _jwt.GenerateToken(user.Id, user.Email!, roles), RefreshToken = refresh, UserId = user.Id, Email = user.Email!, Roles = roles };
+        return new AuthResponse { Token = _jwt.GenerateToken(user.Id, user.Email!, roles), RefreshToken = refresh, UserId = user.Id, Email = user.Email!, DisplayName = await DisplayNameAsync(user), Roles = roles };
     }
 
     public async Task<Result<AuthResponse>> LoginAsync(LoginRequest request) {
