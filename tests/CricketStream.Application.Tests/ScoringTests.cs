@@ -606,6 +606,45 @@ public class ScoringTests
     }
 
     [Fact]
+    public async Task Fixing_an_earlier_ball_replays_the_balls_after_it()
+    {
+        using var f = await MatchFixture.CreateAsync();
+        await f.Ball(1); await f.Ball(4, boundary: true); await f.Ball(2);          // 7 runs
+        var s0 = await f.Matches.GetStateAsync(f.MatchId);
+        Assert.Equal(3, s0!.RecentBalls.Count);
+        var first = s0.RecentBalls[0].BallId;
+        var s = f.Ok(await f.Revisions.FixBallAsync(f.MatchId, first, new Contracts.Revisions.EditBallRequest { Reason = "was a dot", Ball = MatchFixture.Req(0) }, MatchFixture.User));
+        Assert.Equal(6, s.Innings!.Runs);                                           // 0 + 4 + 2
+        Assert.Equal("0.3", s.Innings.Overs);
+        Assert.Equal(3, s.RecentBalls.Count);
+        Assert.Equal(new[] { "•", "4", "2" }.Length, s.RecentBalls.Count);
+        Assert.Equal("Fix", (await f.Db.AuditLogs.SingleAsync()).ActionType);
+    }
+
+    [Fact]
+    public async Task Fixing_a_ball_that_makes_a_later_ball_impossible_changes_nothing()
+    {
+        using var f = await MatchFixture.CreateAsync();
+        await f.Ball(0); await f.Ball(1);
+        var first = (await f.Matches.GetStateAsync(f.MatchId))!.RecentBalls[0].BallId;
+        // a wicket with no fielder for a catch is invalid, so the fix is refused as a whole
+        var r = await f.Revisions.FixBallAsync(f.MatchId, first, new Contracts.Revisions.EditBallRequest { Reason = "bad fix", Ball = MatchFixture.Req(0, wicket: new WicketRequest { DismissalType = "Caught" }) }, MatchFixture.User);
+        Assert.False(r.Succeeded);
+        var s = (await f.Matches.GetStateAsync(f.MatchId))!;
+        Assert.Equal(1, s.Innings!.Runs);
+        Assert.Equal(2, s.RecentBalls.Count);
+    }
+
+    [Fact]
+    public async Task Fixing_a_ball_that_is_not_in_the_innings_is_refused()
+    {
+        using var f = await MatchFixture.CreateAsync();
+        await f.Ball(1);
+        var r = await f.Revisions.FixBallAsync(f.MatchId, Guid.NewGuid(), new Contracts.Revisions.EditBallRequest { Reason = "nope", Ball = MatchFixture.Req(0) }, MatchFixture.User);
+        Assert.False(r.Succeeded);
+    }
+
+    [Fact]
     public async Task A_rejected_edit_leaves_the_ball_untouched()
     {
         using var f = await MatchFixture.CreateAsync();

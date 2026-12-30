@@ -640,6 +640,11 @@ public static class MatchStateBuilder
             var last = c.Balls.LastOrDefault();
             if (last is not null)
             {
+                dto.RecentBalls = c.Balls.TakeLast(5).Select(x => {
+                    var (l, k) = Chip(x, rules);
+                    var overNo = c.Balls.Where(y => y.OverId == x.OverId && y.Sequence <= x.Sequence && y.IsLegal).Count();
+                    return new RecentBallDto { BallId = x.Id, Label = l, Kind = k, Batter = Name(x.StrikerId), Bowler = Name(x.BowlerId), Over = $"{Math.Max(0, (x.Over?.OverNumber ?? 1) - 1)}.{overNo}" };
+                }).ToList();
                 var (label, kind) = Chip(last, rules);
                 // a batter out for nought: Golden = out to the first ball he faced, Diamond = out without facing one
                 string? duckType = null;

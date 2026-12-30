@@ -33,6 +33,9 @@ public class MatchStateDto {
 
     public LastBallDto? LastBall { get; set; }
 
+    /// <summary>The last five balls of the current innings (newest last), so a scorer can pick one to fix.</summary>
+    public List<RecentBallDto> RecentBalls { get; set; } = new();
+
     /// <summary>Set when this match is part of a series: "2nd ODI" and the series score, for the scorebug.</summary>
     public SeriesInfoDto? Series { get; set; }
 
@@ -302,6 +305,15 @@ public class OverTimelineDto {
     public int LegalBalls { get; set; }
     public bool IsCompleted { get; set; }
     public List<BallChipDto> Balls { get; set; } = new();
+}
+
+public class RecentBallDto {
+    public Guid BallId { get; set; }
+    public string Label { get; set; } = string.Empty;
+    public string Kind { get; set; } = string.Empty;
+    public string Batter { get; set; } = string.Empty;
+    public string Bowler { get; set; } = string.Empty;
+    public string Over { get; set; } = string.Empty;
 }
 
 public class BallChipDto {
